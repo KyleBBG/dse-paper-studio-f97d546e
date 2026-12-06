@@ -675,6 +675,7 @@
 .question-marks {
   white-space: nowrap;
   margin-left: 7px;
+  font-style: italic;
 }
 .answer-lines {
   margin-left: 26px;
