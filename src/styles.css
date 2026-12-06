@@ -1063,16 +1063,8 @@
   .paper-page * {
     font-family: "Times New Roman", Times, serif !important;
   }
-  .proof-table {
-  width: calc(100% - 26px);
-  margin-left: 26px;
-  border-collapse: collapse;
 }
-.proof-table th,
-.proof-table td {
-  padding: 5px 8px;
-  text-align: left;
-  vertical-align: top;
+
 /* 1. Proofreading 表格修正 */
 .proof-table {
   width: calc(100% - 26px);
