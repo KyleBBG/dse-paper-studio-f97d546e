@@ -745,8 +745,8 @@
   width: 75%;
 }
 .truth-table td {
-  padding: 7px 8px;
-  border-top: 1px solid var(--paper-ink);
+  padding: 5px 8px;
+  border-top: none;
   vertical-align: top;
 }
 .truth-table td:not(:first-child) {
