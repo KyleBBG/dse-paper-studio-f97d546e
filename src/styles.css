@@ -1073,6 +1073,17 @@
   padding: 5px 8px;
   text-align: left;
   vertical-align: top;
+/* 1. Proofreading 表格修正 */
+.proof-table {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+  border-collapse: collapse;
+}
+.proof-table th {
+  text-align: left;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--paper-ink);
 }
 .proof-table th:last-child,
 .proof-table td:last-child {
@@ -1080,4 +1091,68 @@
   text-align: center;
   border-left: 1px solid var(--paper-ink);
 }
-    }
+.proof-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid color-mix(in oklch, var(--paper-ink) 35%, transparent);
+  vertical-align: top;
+}
+
+/* 2. Matching 配對表與選項間距修正 */
+.matching-layout {
+  margin-left: 26px;
+  display: grid;
+  gap: 14px;
+}
+.matching-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.matching-table th {
+  text-align: left;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--paper-ink);
+}
+.matching-table th:last-child,
+.matching-table td:last-child {
+  width: 110px;
+  text-align: center;
+  border-left: 1px solid var(--paper-ink);
+}
+.matching-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid color-mix(in oklch, var(--paper-ink) 35%, transparent);
+  vertical-align: middle;
+}
+.matching-comments {
+  display: grid;
+  gap: 6px;
+  padding-left: 4px;
+}
+.matching-comment {
+  display: flex;
+  gap: 8px;
+  line-height: 1.45;
+}
+.matching-letter {
+  font-weight: bold;
+  min-width: 18px;
+}
+
+/* 3. Table Completion 表格格線修正 */
+.completion-table {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+  border-collapse: collapse;
+  border: 1px solid var(--paper-ink);
+}
+.completion-table th,
+.completion-table td {
+  border: 1px solid var(--paper-ink);
+  padding: 6px 8px;
+  vertical-align: top;
+  text-align: left;
+}
+.completion-table th {
+  font-weight: bold;
+}
