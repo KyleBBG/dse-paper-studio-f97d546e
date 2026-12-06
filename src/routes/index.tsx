@@ -1,19 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import {
-  BookOpen,
-  Check,
-  FileText,
-  GraduationCap,
-  Layers2,
-  Printer,
-  ScanEye,
-  ShieldCheck,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { BookOpen, Check, Download, FileText, Layers2, Printer, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
-import { initialBlocks, initialTexts, type PaperSettings } from "@/lib/paper";
+import {
+  defaultSettings,
+  initialBlocks,
+  initialTexts,
+  type Block,
+  type PaperSettings,
+  type ReadingText,
+} from "@/lib/paper";
+
 export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
@@ -35,18 +34,78 @@ export const Route = createFileRoute("/")({
     ],
   }),
 });
+const DRAFT_KEY = "dse-paper-draft-v2";
+type Draft = { blocks: Block[]; texts: ReadingText[]; settings: PaperSettings };
+function loadDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Draft>;
+    if (!Array.isArray(parsed.blocks) || !Array.isArray(parsed.texts) || !parsed.settings) {
+      return null;
+    }
+    return { blocks: parsed.blocks, texts: parsed.texts, settings: parsed.settings };
+  } catch {
+    return null;
+  }
+}
+function savedDraftSettings(base: PaperSettings, saved: PaperSettings | undefined): PaperSettings {
+  if (!saved) return base;
+  return { ...base, ...saved, part: saved.part ?? base.part };
+}
 function Index() {
   const [blocks, setBlocks] = useState(initialBlocks);
   const [texts, setTexts] = useState(initialTexts);
-  const [settings, setSettings] = useState<PaperSettings>({
-    title: "HKDSE 2026",
-    part: "A",
-    code: "2026-DSE-ENG LANG 1-A",
-    instruction: "Read Text 1 and answer questions 1–4.",
-  });
+  const [settings, setSettings] = useState<PaperSettings>(() =>
+    savedDraftSettings(defaultSettings(), loadDraft()?.settings),
+  );
   const [reading, setReading] = useState(false);
   const [teacher, setTeacher] = useState(false);
   const [pageCount, setPageCount] = useState(1);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const draft = loadDraft();
+    if (draft) {
+      setBlocks(draft.blocks);
+      setTexts(draft.texts);
+      setRestored(true);
+    }
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ blocks, texts, settings }));
+      } catch {
+        // Storage full or unavailable: keep editing without persistence.
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [blocks, texts, settings]);
+  const saveJson = () => {
+    const blob = new Blob([JSON.stringify({ blocks, texts, settings }, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "dse-paper.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const loadJson = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as Partial<Draft>;
+        if (Array.isArray(parsed.blocks)) setBlocks(parsed.blocks);
+        if (Array.isArray(parsed.texts)) setTexts(parsed.texts);
+        if (parsed.settings) setSettings(savedDraftSettings(defaultSettings(), parsed.settings));
+      } catch {
+        // Ignore malformed files; keep the current paper.
+      }
+    };
+    reader.readAsText(file);
+  };
   return (
     <main className="studio">
       <header className="app-header">
@@ -82,12 +141,38 @@ function Index() {
         <div className="header-actions">
           <span className="session-note">
             <Check size={13} />
-            Current session
+            {restored ? "Draft restored" : "Current session"}
           </span>
-          <Button onClick={() => window.print()}>
-            <Printer />
-            Export / Print PDF
+          <input
+            type="file"
+            accept="application/json"
+            className="sr-only"
+            id="load-json"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) loadJson(file);
+              e.target.value = "";
+            }}
+          />
+          <Button variant="outline" onClick={saveJson}>
+            <Download />
+            Save JSON
           </Button>
+          <Button variant="outline" asChild>
+            <label htmlFor="load-json" className="cursor-pointer">
+              <Upload />
+              Load JSON
+            </label>
+          </Button>
+          <span
+            className="print-tip"
+            data-tip="Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”."
+          >
+            <Button onClick={() => window.print()}>
+              <Printer />
+              Export / Print PDF
+            </Button>
+          </span>
         </div>
       </header>
       <div className="workspace">

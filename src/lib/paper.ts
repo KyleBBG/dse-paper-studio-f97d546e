@@ -1,10 +1,31 @@
-export type BlockType = "section" | "short" | "mc" | "tf" | "cloze";
+export type BlockType = "section" | "short" | "mc" | "tf" | "cloze" | "proof" | "matching" | "table";
 export type Choice = "A" | "B" | "C" | "D";
 export type Truth = "T" | "F" | "NG";
 export interface Statement {
   id: string;
   text: string;
   answer: Truth;
+}
+export interface ProofRow {
+  id: string;
+  summary: string;
+  correction: string;
+  answer: string;
+  example: boolean;
+}
+export interface MatchingPair {
+  id: string;
+  item: string;
+  answer: string;
+  example: boolean;
+}
+export interface TableCell {
+  id: string;
+  text: string;
+}
+export interface TableRow {
+  id: string;
+  cells: TableCell[];
 }
 export interface Block {
   id: string;
@@ -16,6 +37,11 @@ export interface Block {
   options: string[];
   correct: Choice;
   statements: Statement[];
+  proofRows: ProofRow[];
+  matchingPairs: MatchingPair[];
+  matchingChoices: string[];
+  tableHead: string[];
+  tableRows: TableRow[];
 }
 export interface ReadingText {
   id: string;
@@ -24,9 +50,20 @@ export interface ReadingText {
 }
 export interface PaperSettings {
   title: string;
+  language: string;
+  paperLine: string;
+  bookLine: string;
   part: "A" | "B1" | "B2";
+  partLabel: string;
+  subtitle: string;
   instruction: string;
   code: string;
+  autoMarks: boolean;
+  marksText: string;
+  marginWarning: string;
+  endLabel: string;
+  startPage: number;
+  footerPrefix: string;
 }
 export const labels: Record<BlockType, string> = {
   section: "Section divider",
@@ -34,9 +71,23 @@ export const labels: Record<BlockType, string> = {
   mc: "Multiple choice",
   tf: "True / False / Not Given",
   cloze: "Summary cloze",
+  proof: "Proofreading",
+  matching: "Matching",
+  table: "Table completion",
+};
+export const addLabels: Record<BlockType, string> = {
+  section: "Section Divider",
+  short: "Short Answer",
+  mc: "MC",
+  tf: "T/F/NG",
+  cloze: "Summary Cloze",
+  proof: "Proofreading",
+  matching: "Matching",
+  table: "Table Completion",
 };
 export const choices: Choice[] = ["A", "B", "C", "D"];
 export const truths: Truth[] = ["T", "F", "NG"];
+export const matchLetters = ["A", "B", "C", "D", "E", "F", "G"];
 export function roman(n: number): string {
   const values: [number, string][] = [
     [1000, "m"],
@@ -63,6 +114,17 @@ export function roman(n: number): string {
   return result;
 }
 export function parseCloze(text: string): { text: string; answer: boolean; number: number }[] {
+  let number = 0;
+  return text
+    .split(/(\[[^\]]+\])/g)
+    .filter(Boolean)
+    .map((part) => {
+      const answer = part.startsWith("[") && part.endsWith("]");
+      if (answer) number++;
+      return { text: answer ? part.slice(1, -1) : part, answer, number };
+    });
+}
+export function parseTable(text: string): { text: string; answer: boolean; number: number }[] {
   let number = 0;
   return text
     .split(/(\[[^\]]+\])/g)
@@ -103,13 +165,75 @@ export function createBlock(type: BlockType): Block {
         ? "Text 2"
         : type === "cloze"
           ? "Complete the summary below.\nThe writer describes a [traditional] way of life."
-          : "Enter your question here.",
+          : type === "table"
+            ? "Complete the table below.\nUse [ONE WORD] for each answer."
+            : "Enter your question here.",
     marks: type === "section" ? 0 : 1,
     lines: 2,
     answer: "",
     options: ["Option A", "Option B", "Option C", "Option D"],
     correct: "A",
     statements: [{ id: crypto.randomUUID(), text: "Enter a statement here.", answer: "T" }],
+    proofRows: [
+      { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: true },
+      { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: false },
+      { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: false },
+    ],
+    matchingPairs: [
+      { id: crypto.randomUUID(), item: "Mrs Chan", answer: "B", example: true },
+      { id: crypto.randomUUID(), item: "", answer: "", example: false },
+      { id: crypto.randomUUID(), item: "", answer: "", example: false },
+      { id: crypto.randomUUID(), item: "", answer: "", example: false },
+    ],
+    matchingChoices: [
+      "Comment text A",
+      "Comment text B",
+      "Comment text C",
+      "Comment text D",
+      "Comment text E",
+    ],
+    tableHead: ["Name", "Habit", "Reason"],
+    tableRows: [
+      {
+        id: crypto.randomUUID(),
+        cells: [
+          { id: crypto.randomUUID(), text: "Mrs Chan" },
+          { id: crypto.randomUUID(), text: "[vegetarian]" },
+          { id: crypto.randomUUID(), text: "" },
+        ],
+      },
+      {
+        id: crypto.randomUUID(),
+        cells: [
+          { id: crypto.randomUUID(), text: "" },
+          { id: crypto.randomUUID(), text: "" },
+          { id: crypto.randomUUID(), text: "" },
+        ],
+      },
+      {
+        id: crypto.randomUUID(),
+        cells: [
+          { id: crypto.randomUUID(), text: "" },
+          { id: crypto.randomUUID(), text: "" },
+          { id: crypto.randomUUID(), text: "" },
+        ],
+      },
+    ],
+  };
+}
+export function duplicateBlock(block: Block): Block {
+  return {
+    ...block,
+    id: crypto.randomUUID(),
+    statements: block.statements.map((s) => ({ ...s, id: crypto.randomUUID() })),
+    proofRows: block.proofRows.map((r) => ({ ...r, id: crypto.randomUUID() })),
+    matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
+    tableHead: [...block.tableHead],
+    tableRows: block.tableRows.map((r) => ({
+      ...r,
+      id: crypto.randomUUID(),
+      cells: r.cells.map((c) => ({ ...c, id: crypto.randomUUID() })),
+    })),
   };
 }
 const base: Omit<Block, "id" | "type" | "text"> = {
@@ -119,6 +243,11 @@ const base: Omit<Block, "id" | "type" | "text"> = {
   options: ["", "", "", ""],
   correct: "A",
   statements: [],
+  proofRows: [],
+  matchingPairs: [],
+  matchingChoices: [],
+  tableHead: [],
+  tableRows: [],
 };
 export const initialBlocks: Block[] = [
   { ...base, id: "section-1", type: "section", text: "Text 1", marks: 0 },
@@ -170,3 +299,22 @@ export const initialTexts: ReadingText[] = [
     body: "Before the city wakes, Hong Kong’s wet markets are already alive. Under fluorescent lights, stallholders arrange glistening fish, stack leafy vegetables and greet familiar faces. For generations, these markets have offered more than fresh produce at reasonable prices. They have provided a sense of community in a city that never stops changing.\n\nChoosing the freshest ingredients is a skill learned over years. A customer might gently press a melon, examine the eyes of a fish or ask a stallholder which vegetables are in season. Yet some people now call this knowledge “a disappearing art”. As supermarkets and online deliveries become more convenient, fewer young people have the chance to learn it.\n\nAt a market in Sham Shui Po, Mrs Chan has sold vegetables for more than thirty years. She remembers what her regular customers like and often sets aside their favourites. “They are not just customers,” she says. “They are neighbours.” These relationships make the market a meeting place as much as a place of business.\n\nA new generation is beginning to recognise the value of these spaces. Young chefs visit markets to discover local ingredients, while community groups organise tours to share their stories. Rather than treating wet markets as relics of the past, they see them as a living part of Hong Kong’s heritage.\n\nThe future of wet markets remains uncertain. But preserving them is about more than protecting old buildings. It is about keeping the knowledge, relationships and everyday traditions that give a neighbourhood its heartbeat.",
   },
 ];
+export function defaultSettings(): PaperSettings {
+  return {
+    title: "HKDSE 2026",
+    language: "ENGLISH LANGUAGE",
+    paperLine: "PAPER 1 PART A",
+    bookLine: "QUESTION-ANSWER BOOK",
+    part: "A",
+    partLabel: "A",
+    subtitle: "COMPULSORY",
+    instruction: "Read Text 1 and answer questions 1–4.",
+    code: "2026-DSE-ENG LANG 1-A",
+    autoMarks: true,
+    marksText: "",
+    marginWarning: "Answers written in the margins will not be marked.",
+    endLabel: "END OF PART A",
+    startPage: 1,
+    footerPrefix: "2026-DSE-ENG LANG 1-A-",
+  };
+}

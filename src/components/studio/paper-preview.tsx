@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   choices,
+  matchLetters,
   numberBlocks,
   packPages,
   parseCloze,
+  parseTable,
   roman,
   truths,
   type Block,
@@ -31,10 +33,12 @@ export function Question({
       <div className="question-prompt">
         <span className="question-number">{number}.</span>
         <span className="question-copy">
-          {block.type === "cloze"
+          {block.type === "cloze" || block.type === "table"
             ? clozeBody.length
               ? clozePrompt
-              : "Complete the summary below."
+              : block.type === "cloze"
+                ? "Complete the summary below."
+                : "Complete the table below."
             : block.text}
         </span>
         {block.marks > 0 && (
@@ -116,6 +120,91 @@ export function Question({
           )}
         </div>
       )}
+      {block.type === "proof" && (
+        <table className="proof-table">
+          <thead>
+            <tr>
+              <th>Summary</th>
+              <th>Correction</th>
+            </tr>
+          </thead>
+          <tbody>
+            {block.proofRows.map((row, i) => (
+              <tr key={row.id}>
+                <td>{row.example ? `(example) ${row.summary}` : row.summary}</td>
+                <td className={teacher && row.answer ? "model-answer" : ""}>
+                  {teacher && row.answer ? row.answer : "\u00a0"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {block.type === "matching" && (
+        <div className="matching-layout">
+          <table className="matching-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Answer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {block.matchingPairs.map((pair) => (
+                <tr key={pair.id}>
+                  <td>{pair.example ? `(example) ${pair.item}` : pair.item}</td>
+                  <td className={teacher && pair.answer ? "model-answer" : ""}>
+                    {teacher && pair.answer ? pair.answer : "\u00a0"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="matching-comments">
+            {block.matchingChoices.map((choice, i) => (
+              <div className="matching-comment" key={i}>
+                <span className="matching-letter">{matchLetters[i]}.</span>
+                <span>{choice}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {block.type === "table" && (
+        <table className="completion-table">
+          {block.tableHead.length > 0 && (
+            <thead>
+              <tr>
+                {block.tableHead.map((head, i) => (
+                  <th key={i}>{head}</th>
+                ))}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {block.tableRows.map((row) => (
+              <tr key={row.id}>
+                {row.cells.map((cell) => (
+                  <td key={cell.id}>
+                    {parseTable(cell.text).map((part, i) =>
+                      part.answer ? (
+                        <span className="cloze-blank" key={i}>
+                          ({roman(part.number)}){" "}
+                          <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
+                            {teacher ? part.text : "\u00a0"}
+                          </span>
+                        </span>
+                      ) : (
+                        <span key={i}>{part.text}</span>
+                      ),
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
@@ -130,40 +219,33 @@ function Footer({
 }) {
   return (
     <footer className="paper-footer">
-      {!reading && (
-        <div className="footer-warning">Answers written in the margins will not be marked.</div>
-      )}
       <div className="footer-row">
         <span>
-          {settings.code}-{page}
+          {settings.footerPrefix}
+          {page}
         </span>
-        <span>{page}</span>
+        <span>{settings.startPage + page - 1}</span>
         <span>{reading ? "Reading Passages" : ""}</span>
       </div>
     </footer>
   );
 }
-function Header({ settings, marks }: { settings: PaperSettings; marks: number }) {
+function Header({ settings }: { settings: PaperSettings }) {
   return (
-    <header className="paper-header">
-      <div className="paper-titles">
-        <div className="exam-title">{settings.title}</div>
-        <div>ENGLISH LANGUAGE</div>
-        <div>PAPER 1 PART {settings.part}</div>
-        <div className="book-title">QUESTION-ANSWER BOOK</div>
-        <div className="subtitle">
-          {settings.part === "A"
-            ? "COMPULSORY"
-            : settings.part === "B1"
-              ? "EASY SECTION"
-              : "DIFFICULT SECTION"}
+    <header className="page-head">
+      <div className="head-left">
+        <div className="head-year">{settings.title}</div>
+        <div>{settings.language}</div>
+        <div>{settings.paperLine}</div>
+        <div>{settings.bookLine}</div>
+      </div>
+      <div className="head-center">
+        <div className="part-box">
+          <strong>{settings.partLabel}</strong>
+          <span>{settings.subtitle}</span>
         </div>
       </div>
-      <div className="part-badge">
-        <strong>{settings.part}</strong>
-        <div>({marks} marks)</div>
-      </div>
-      <div className="paper-instruction">{settings.instruction}</div>
+      <div className="head-right" aria-hidden="true" />
     </header>
   );
 }
@@ -218,7 +300,7 @@ export function PaperPreview({
       const heights = Array.from(element.children).map(
         (child) => child.getBoundingClientRect().height + (reading ? 0 : 24),
       );
-      setPages(packPages(heights, reading ? 866 : 680, 900));
+      setPages(packPages(heights, reading ? 866 : 730, reading ? 900 : 900));
     };
     update();
     const observer = new ResizeObserver(update);
@@ -243,40 +325,48 @@ export function PaperPreview({
       </div>
       <div className="paper-stack">
         {pages.map((indices, pageIndex) => (
-          <article
-            className="paper-page"
-            aria-label={`Paper page ${pageIndex + 1}`}
-            key={pageIndex}
-          >
+          <article className="paper-page" aria-label={`Paper page ${pageIndex + 1}`} key={pageIndex}>
             {reading ? (
-              pageIndex === 0 && (
-                <div className="reading-header">
-                  {settings.title} · ENGLISH LANGUAGE
-                  <br />
-                  PAPER 1 · READING PASSAGES
-                </div>
-              )
+              <div className="reading-page-body">
+                {pageIndex === 0 && (
+                  <div className="reading-header">
+                    {settings.title} · {settings.language}
+                    <br />
+                    PAPER 1 · READING PASSAGES
+                  </div>
+                )}
+                {indices.map((index) => {
+                  const row = rows[index];
+                  return row ? <ReadingLine key={index} row={row} /> : null;
+                })}
+              </div>
             ) : (
-              <>
-                {pageIndex === 0 && <Header settings={settings} marks={marks} />}
-                <div className="margin-warning left">
-                  Answers written in the margins will not be marked.
+              <div className="qa-page-body">
+                {pageIndex === 0 && <Header settings={settings} />}
+                <div className="margin-note left">{settings.marginWarning}</div>
+                <div className="margin-note right">{settings.marginWarning}</div>
+                <div className="frame-box">
+                  {pageIndex === 0 && (
+                    <div className="frame-instruction">
+                      <span>{settings.instruction}</span>
+                      <span className="frame-marks">
+                        ({settings.autoMarks ? marks : settings.marksText}{" "}
+                        {(settings.autoMarks ? marks : 1) === 1 ? "mark" : "marks"})
+                      </span>
+                    </div>
+                  )}
+                  {indices.map((index) => {
+                    const item = numbered[index];
+                    return item ? (
+                      <Question key={item.block.id} {...item} teacher={teacher} />
+                    ) : null;
+                  })}
+                  {pageIndex === pages.length - 1 && (
+                    <div className="end-part">{settings.endLabel}</div>
+                  )}
                 </div>
-                <div className="margin-warning right">
-                  Answers written in the margins will not be marked.
-                </div>
-              </>
-            )}
-            {indices.map((index) => {
-              if (reading) {
-                const row = rows[index];
-                return row ? <ReadingLine key={index} row={row} /> : null;
-              }
-              const item = numbered[index];
-              return item ? <Question key={item.block.id} {...item} teacher={teacher} /> : null;
-            })}
-            {!reading && pageIndex === pages.length - 1 && (
-              <div className="end-part">END OF PART {settings.part}</div>
+                <div className="bottom-warning">{settings.marginWarning}</div>
+              </div>
             )}
             <Footer settings={settings} page={pageIndex + 1} reading={reading} />
           </article>
