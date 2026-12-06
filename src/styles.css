@@ -1063,4 +1063,21 @@
   .paper-page * {
     font-family: "Times New Roman", Times, serif !important;
   }
+  .proof-table {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+  border-collapse: collapse;
+}
+.proof-table th,
+.proof-table td {
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.proof-table th:last-child,
+.proof-table td:last-child {
+  width: 120px;
+  text-align: center;
+  border-left: 1px solid var(--paper-ink);
+  }
 }
