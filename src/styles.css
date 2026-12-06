@@ -618,12 +618,15 @@
   padding: 20px 24px 16px;
 }
 .frame-instruction {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 14px;
-  font-weight: bold;
+  display: block;
+  font-weight: normal;
   margin-bottom: 20px;
+}
+
+.frame-marks {
+  font-style: italic;
+  font-weight: normal;
+  margin-left: 1.75rem; /* 大約 4–5 個空格距離，想闊啲可改做 2.25rem */
 }
 .margin-note {
   position: absolute;
