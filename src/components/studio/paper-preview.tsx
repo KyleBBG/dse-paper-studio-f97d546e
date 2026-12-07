@@ -415,10 +415,10 @@ export function PaperPreview({
                       />
                     ) : null;
                   })}
-                  {pageIndex === pages.length - 1 && (
+                 {pageIndex === pages.length - 1 && (
                     <div className="end-part">
                       <div>{settings.endLabel}</div>
-                      {(showEndOfPaper ?? isLastPart) && (
+                      {Boolean(showEndOfPaper) && (
                         <div className="end-paper">END OF PAPER</div>
                       )}
                     </div>
