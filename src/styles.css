@@ -539,6 +539,7 @@
   background: var(--primary);
   color: var(--primary-foreground);
   border: 1px solid var(--primary);
+  font-weight: 650;
   box-shadow: 0 1px 4px color-mix(in oklch, var(--primary) 22%, transparent);
 }
 .part-tabs button[data-active="true"] .part-remove {
