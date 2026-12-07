@@ -42,6 +42,8 @@ export interface Block {
   matchingChoices: string[];
   tableHead: string[];
   tableRows: TableRow[];
+  proofHead?: [string, string, string];
+  matchingHead?: [string, string, string];
 }
 export interface ReadingText {
   id: string;
@@ -192,11 +194,13 @@ export function createBlock(type: BlockType): Block {
     options: ["Option A", "Option B", "Option C", "Option D"],
     correct: "A",
     statements: [{ id: crypto.randomUUID(), text: "Enter a statement here.", answer: "T" }],
+    proofHead: ["Summary", "", "Correction"],
     proofRows: [
       { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: true },
       { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: false },
       { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: false },
     ],
+    matchingHead: ["", "", "Answer"],
     matchingPairs: [
       { id: crypto.randomUUID(), item: "Mrs Chan", answer: "B", example: true },
       { id: crypto.randomUUID(), item: "", answer: "", example: false },
@@ -244,7 +248,9 @@ export function duplicateBlock(block: Block): Block {
     ...block,
     id: crypto.randomUUID(),
     statements: block.statements.map((s) => ({ ...s, id: crypto.randomUUID() })),
+    proofHead: block.proofHead ? [...block.proofHead] : undefined,
     proofRows: block.proofRows.map((r) => ({ ...r, id: crypto.randomUUID() })),
+    matchingHead: block.matchingHead ? [...block.matchingHead] : undefined,
     matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
     tableHead: [...block.tableHead],
     tableRows: block.tableRows.map((r) => ({
@@ -315,6 +321,7 @@ export const initialBlocks: Block[] = [
     type: "proof",
     text: "Each line below contains one mistake. Correct the mistake without changing the meaning of the text.",
     marks: 2,
+    proofHead: ["Summary", "", "Correction"],
     proofRows: [
       {
         id: "pr1",
@@ -345,6 +352,7 @@ export const initialBlocks: Block[] = [
     type: "matching",
     text: "Match each person (i–ii) with the comment (A–D) that best describes their view.",
     marks: 2,
+    matchingHead: ["", "", "Answer"],
     matchingPairs: [
       { id: "mp1", item: "Mrs Chan", answer: "B", example: true },
       { id: "mp2", item: "Young chefs", answer: "A", example: false },
