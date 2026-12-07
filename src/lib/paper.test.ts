@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerLines, initialBlocks, numberBlocks, packPages, parseCloze, roman } from "./paper";
+import { answerLines, initialBlocks, numberBlocks, packPages, parseCloze, readingInstructionText, roman } from "./paper";
 describe("Paper rules", () => {
   it("numbers questions consecutively without numbering section dividers", () => {
     expect(numberBlocks(initialBlocks).map((item) => item.number)).toEqual([0, 1, 2, 3, 4]);
@@ -24,5 +24,11 @@ describe("Paper rules", () => {
       [0, 1],
       [2, 3],
     ]);
+  });
+  it("builds the reading instruction from texts and questions", () => {
+    expect(readingInstructionText(1, 1, 4, "A")).toBe("Read Text 1 and answer questions 1–4 in the Question-Answer Book for Part A.");
+    expect(readingInstructionText(2, 5, 1, "B")).toBe("Read Texts 1 and 2 and answer question 5 in the Question-Answer Book for Part B.");
+    expect(readingInstructionText(3, 1, 0, "A")).toBe("Read Texts 1, 2 and 3 and answer the questions in the Question-Answer Book for Part A.");
+    expect(readingInstructionText(0, 1, 2, "A")).toBe("Read Text 1 and answer questions 1–2 in the Question-Answer Book for Part A.");
   });
 });

@@ -138,6 +138,15 @@ function Index() {
     setParts((ps) => ps.filter((_, i) => i !== index));
     setActiveIndex((i) => Math.max(0, Math.min(i >= index ? i - 1 : i, parts.length - 2)));
   };
+  const movePart = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= parts.length || to >= parts.length) return;
+    const activeId = activePart.id;
+    const next = [...parts];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved!);
+    setParts(next);
+    setActiveIndex(Math.max(0, next.findIndex((p) => p.id === activeId)));
+  };
   const resetPaper = () => {
     const fresh = defaultSettings();
     setParts([
@@ -353,6 +362,7 @@ function Index() {
             setActiveIndex,
             addPart,
             removePart,
+            movePart,
           }}
         />
         <section className="preview-panel" aria-label="Live paper preview">

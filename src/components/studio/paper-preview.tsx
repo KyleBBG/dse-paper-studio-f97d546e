@@ -11,6 +11,7 @@ import {
   type Block,
   type PaperSettings,
   type ReadingText,
+  readingInstructionText,
 } from "@/lib/paper";
 import { readingRows, visibleLineNumber, type ReadingRow } from "@/lib/reading";
 
@@ -368,7 +369,7 @@ export function PaperPreview({
                     <div className="reading-part-instruction">
                       {(settings as PaperSettings & { readingInstruction?: string })
                         .readingInstruction ||
-                        `Read the text(s) and answer the questions in the Question-Answer Book for Part ${badge}.`}
+                        readingInstructionText(texts.length, numberOffset + 1, blocks.filter((b) => b.type !== "section").length, badge)}
                     </div>
                   </div>
                 )}

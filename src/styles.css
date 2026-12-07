@@ -1257,3 +1257,19 @@
 .completion-table th {
   font-weight: bold;
 }
+.part-remove[data-confirm] {
+  opacity: 1;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--destructive);
+  padding: 0 4px;
+}
+.part-tabs button[draggable="true"] {
+  cursor: grab;
+}
+.part-tabs button[data-dragging] {
+  opacity: 0.45;
+}
+.part-tabs button[data-drop-target] {
+  box-shadow: inset 2px 0 0 var(--primary);
+}

@@ -384,3 +384,23 @@ export function defaultSettings(): PaperSettings {
     parts: [],
   };
 }
+
+/** Builds the Reading Passages instruction from the real text and question counts. */
+export function readingInstructionText(
+  textCount: number,
+  startNum: number,
+  questionCount: number,
+  badge: string,
+): string {
+  const n = Math.max(1, textCount);
+  const nums = Array.from({ length: n }, (_, i) => String(i + 1));
+  const textsPhrase =
+    n === 1 ? "Text 1" : `Texts ${nums.slice(0, -1).join(", ")} and ${nums[n - 1]}`;
+  const questionsPhrase =
+    questionCount <= 0
+      ? "answer the questions"
+      : questionCount === 1
+        ? `answer question ${startNum}`
+        : `answer questions ${startNum}–${startNum + questionCount - 1}`;
+  return `Read ${textsPhrase} and ${questionsPhrase} in the Question-Answer Book for Part ${badge}.`;
+}

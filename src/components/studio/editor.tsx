@@ -2,6 +2,7 @@ import {
   cloneElement,
   isValidElement,
   useId,
+  useEffect,
   useState,
   type ReactElement,
   type ReactNode,
@@ -94,6 +95,7 @@ export function Editor({
   setActiveIndex,
   addPart,
   removePart,
+  movePart,
   onRenamePart,
 }: {
   blocks: Block[];
@@ -108,12 +110,21 @@ export function Editor({
   setActiveIndex: (i: number) => void;
   addPart: () => void;
   removePart: (index: number) => void;
+  movePart: (from: number, to: number) => void;
   onRenamePart?: (index: number, label: string) => void;
 }) {
   const [details, setDetails] = useState(true);
   const [open, setOpen] = useState("q1");
   const [menu, setMenu] = useState(false);
   const [editingLabel, setEditingLabel] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  useEffect(() => {
+    if (!confirmRemove) return;
+    const timer = setTimeout(() => setConfirmRemove(null), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmRemove]);
 
   const safeIndex = Math.min(activeIndex, Math.max(0, parts.length - 1));
   const activePart = parts[safeIndex];
@@ -205,6 +216,30 @@ export function Editor({
                 aria-selected={active}
                 variant="ghost"
                 data-active={active}
+                data-dragging={dragIndex === i || undefined}
+                data-drop-target={dropIndex === i && dragIndex !== i ? true : undefined}
+                draggable={!editingLabel}
+                onDragStart={(e) => {
+                  setDragIndex(i);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(i));
+                }}
+                onDragOver={(e) => {
+                  if (dragIndex === null) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropIndex !== i) setDropIndex(i);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIndex !== null) movePart(dragIndex, i);
+                  setDragIndex(null);
+                  setDropIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setDropIndex(null);
+                }}
                 onClick={() => {
                   setActiveIndex(i);
                   setEditingLabel(false);
@@ -238,16 +273,28 @@ export function Editor({
                 {parts.length > 1 && (
                   <span
                     role="button"
-                    tabIndex={-1}
+                    tabIndex={0}
                     className="part-remove"
-                    title={`Remove part ${part.label}`}
-                    aria-label={`Remove part ${part.label}`}
+                    data-confirm={confirmRemove === part.id || undefined}
+                    title={confirmRemove === part.id ? "Click again to delete" : `Remove part ${part.label}`}
+                    aria-label={
+                      confirmRemove === part.id
+                        ? `Confirm remove part ${part.label}`
+                        : `Remove part ${part.label}`
+                    }
+                    onBlur={() => setConfirmRemove((c) => (c === part.id ? null : c))}
                     onClick={(e) => {
                       e.stopPropagation();
-                      removePart(i);
+                      if (confirmRemove === part.id) {
+                        setConfirmRemove(null);
+                        if (parts.length > 1) removePart(i);
+                      } else {
+                        setConfirmRemove(part.id);
+                        e.currentTarget.focus();
+                      }
                     }}
                   >
-                    <Trash2 size={11} />
+                    {confirmRemove === part.id ? "Sure?" : <Trash2 size={11} />}
                   </span>
                 )}
               </Button>
