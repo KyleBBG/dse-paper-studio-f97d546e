@@ -53,6 +53,10 @@ export interface PaperPart {
   label: string;
   subtitle: string;
   instruction: string;
+  autoInstruction?: boolean;
+  paperLine?: string;
+  footerPrefix?: string;
+  code?: string;
   marksText: string;
   endLabel: string;
   blocks: Block[];
@@ -67,6 +71,8 @@ export interface PaperSettings {
   partLabel: string;
   subtitle: string;
   instruction: string;
+  autoInstruction: boolean;
+  readingInstruction?: string;
   code: string;
   autoMarks: boolean;
   marksText: string;
@@ -319,14 +325,26 @@ export const initialTexts: ReadingText[] = [
     body: "Before the city wakes, Hong Kong’s wet markets are already alive. Under fluorescent lights, stallholders arrange glistening fish, stack leafy vegetables and greet familiar faces. For generations, these markets have offered more than fresh produce at reasonable prices. They have provided a sense of community in a city that never stops changing.\n\nChoosing the freshest ingredients is a skill learned over years. A customer might gently press a melon, examine the eyes of a fish or ask a stallholder which vegetables are in season. Yet some people now call this knowledge “a disappearing art”. As supermarkets and online deliveries become more convenient, fewer young people have the chance to learn it.\n\nAt a market in Sham Shui Po, Mrs Chan has sold vegetables for more than thirty years. She remembers what her regular customers like and often sets aside their favourites. “They are not just customers,” she says. “They are neighbours.” These relationships make the market a meeting place as much as a place of business.\n\nA new generation is beginning to recognise the value of these spaces. Young chefs visit markets to discover local ingredients, while community groups organise tours to share their stories. Rather than treating wet markets as relics of the past, they see them as a living part of Hong Kong’s heritage.\n\nThe future of wet markets remains uncertain. But preserving them is about more than protecting old buildings. It is about keeping the knowledge, relationships and everyday traditions that give a neighbourhood its heartbeat.",
   },
 ];
-export function createPart(label: string): PaperPart {
+function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
+  const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const previous = escape(previousLabel || "A");
+  return value
+    .replace(new RegExp(`PART\\s+(?:${previous}|A)\\b`, "gi"), `PART ${nextLabel}`)
+    .replace(new RegExp(`-(?:${previous}|A)(?=-|$)`, "gi"), `-${nextLabel}`);
+}
+
+export function createPart(label: string, settings: PaperSettings = defaultSettings()): PaperPart {
   const section = createBlock("section");
   section.text = "Text 1";
   return {
     id: crypto.randomUUID(),
     label,
     subtitle: "COMPULSORY",
-    instruction: "Read Text 1 and answer questions 1–2.",
+    instruction: readingInstructionText(1, 1, 0, label),
+    autoInstruction: true,
+    paperLine: relabelPartDefaults(settings.paperLine, settings.partLabel, label),
+    footerPrefix: relabelPartDefaults(settings.footerPrefix, settings.partLabel, label),
+    code: relabelPartDefaults(settings.code, settings.partLabel, label),
     marksText: "",
     endLabel: `END OF PART ${label}`,
     blocks: [section],
@@ -345,6 +363,10 @@ export function normalizeParts(
       label: p.label || String.fromCharCode(65 + i),
       subtitle: p.subtitle ?? "",
       instruction: p.instruction ?? "",
+      autoInstruction: p.autoInstruction ?? true,
+      ...(p.paperLine !== undefined ? { paperLine: p.paperLine } : {}),
+      ...(p.footerPrefix !== undefined ? { footerPrefix: p.footerPrefix } : {}),
+      ...(p.code !== undefined ? { code: p.code } : {}),
       marksText: p.marksText ?? "",
       endLabel: p.endLabel ?? "",
       blocks: p.blocks,
@@ -357,6 +379,10 @@ export function normalizeParts(
       label: settings.partLabel || settings.part || "A",
       subtitle: settings.subtitle,
       instruction: settings.instruction,
+      autoInstruction: settings.autoInstruction,
+      paperLine: settings.paperLine,
+      footerPrefix: settings.footerPrefix,
+      code: settings.code,
       marksText: settings.marksText,
       endLabel: settings.endLabel,
       blocks,
@@ -374,6 +400,7 @@ export function defaultSettings(): PaperSettings {
     partLabel: "A",
     subtitle: "COMPULSORY",
     instruction: "Read Text 1 and answer questions 1–4.",
+    autoInstruction: true,
     code: "2026-MOCK-ENG LANG 1-A",
     autoMarks: true,
     marksText: "",
@@ -386,6 +413,16 @@ export function defaultSettings(): PaperSettings {
 }
 
 /** Builds the Reading Passages instruction from the real text and question counts. */
+export function partInstruction(part: PaperPart, numberOffset = 0): string {
+  if (part.autoInstruction === false) return part.instruction;
+  return readingInstructionText(
+    part.texts.length,
+    numberOffset + 1,
+    part.blocks.filter((block) => block.type !== "section").length,
+    part.label || "A",
+  );
+}
+
 export function readingInstructionText(
   textCount: number,
   startNum: number,

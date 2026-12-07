@@ -21,6 +21,7 @@ import {
   initialBlocks,
   initialTexts,
   normalizeParts,
+  partInstruction,
   type Block,
   type PaperPart,
   type PaperSettings,
@@ -71,6 +72,10 @@ const PART_KEYS: (keyof PaperSettings)[] = [
   "partLabel",
   "subtitle",
   "instruction",
+  "autoInstruction",
+  "paperLine",
+  "footerPrefix",
+  "code",
   "marksText",
   "endLabel",
 ];
@@ -81,6 +86,7 @@ function Index() {
       label: defaultSettings().partLabel,
       subtitle: "COMPULSORY",
       instruction: "Read Text 1 and answer questions 1–4.",
+      autoInstruction: true,
       marksText: "",
       endLabel: "END OF PART A",
       blocks: initialBlocks,
@@ -98,12 +104,21 @@ function Index() {
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
   const blocks = activePart.blocks;
   const texts = activePart.texts;
+  const numberOffsets: number[] = [];
+  parts.reduce((acc, p) => {
+    numberOffsets.push(acc);
+    return acc + p.blocks.filter((b) => b.type !== "section").length;
+  }, 0);
   const activeSettings: PaperSettings = {
     ...settings,
     part: (activePart.label || "A") as PaperSettings["part"],
     partLabel: activePart.label,
     subtitle: activePart.subtitle,
-    instruction: activePart.instruction,
+    instruction: partInstruction(activePart, numberOffsets[activeIndex] ?? 0),
+    autoInstruction: activePart.autoInstruction ?? true,
+    paperLine: activePart.paperLine ?? settings.paperLine,
+    footerPrefix: activePart.footerPrefix ?? settings.footerPrefix,
+    code: activePart.code ?? settings.code,
     marksText: activePart.marksText,
     endLabel: activePart.endLabel,
   };
@@ -130,7 +145,7 @@ function Index() {
       const candidate = String.fromCharCode(65 + i);
       if (!used.has(candidate)) label = candidate;
     }
-    setParts((ps) => [...ps, createPart(label || String(ps.length + 1))]);
+    setParts((ps) => [...ps, createPart(label || String(ps.length + 1), activeSettings)]);
     setActiveIndex(parts.length);
   };
   const removePart = (index: number) => {
@@ -155,6 +170,7 @@ function Index() {
         label: fresh.partLabel,
         subtitle: fresh.subtitle,
         instruction: fresh.instruction,
+        autoInstruction: true,
         marksText: "",
         endLabel: fresh.endLabel,
         blocks: initialBlocks,
@@ -240,11 +256,6 @@ function Index() {
     );
     window.print();
   };
-  const numberOffsets: number[] = [];
-  parts.reduce((acc, p) => {
-    numberOffsets.push(acc);
-    return acc + p.blocks.filter((b) => b.type !== "section").length;
-  }, 0);
   return (
     <main className="studio">
       <header className="app-header">
@@ -409,7 +420,11 @@ function Index() {
                 part: (part.label || "A") as PaperSettings["part"],
                 partLabel: part.label,
                 subtitle: part.subtitle,
-                instruction: part.instruction,
+                instruction: partInstruction(part, numberOffsets[partIndex] ?? 0),
+                autoInstruction: part.autoInstruction ?? true,
+                paperLine: part.paperLine ?? settings.paperLine,
+                footerPrefix: part.footerPrefix ?? settings.footerPrefix,
+                code: part.code ?? settings.code,
                 marksText: part.marksText,
                 endLabel: part.endLabel,
                 startPage: settings.startPage + pageOffset,

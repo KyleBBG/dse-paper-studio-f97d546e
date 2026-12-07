@@ -48,7 +48,7 @@ import {
   type Truth,
 } from "@/lib/paper";
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
     <div className="field">
@@ -363,9 +363,33 @@ export function Editor({
                 onChange={(e) => setSettings({ ...settings, subtitle: e.target.value })}
               />
             </Field>
-            <Field label="Instruction line">
+            <Field
+              label={
+                <span className="instruction-label">
+                  <span>Instruction line</span>
+                  <span className="marks-option">
+                    <input
+                      type="checkbox"
+                      aria-label="Automatic instruction line"
+                      checked={settings.autoInstruction}
+                      onChange={(e) =>
+                        setSettings({ ...settings, autoInstruction: e.target.checked })
+                      }
+                    />
+                    Auto
+                  </span>
+                </span>
+              }
+            >
               <Input
                 value={settings.instruction}
+                readOnly={settings.autoInstruction}
+                aria-readonly={settings.autoInstruction}
+                title={
+                  settings.autoInstruction
+                    ? "Turn off Auto to edit the instruction manually"
+                    : "Manual instruction"
+                }
                 onChange={(e) => setSettings({ ...settings, instruction: e.target.value })}
               />
             </Field>

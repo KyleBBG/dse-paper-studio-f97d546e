@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { answerLines, initialBlocks, numberBlocks, packPages, parseCloze, readingInstructionText, roman } from "./paper";
+import {
+  answerLines,
+  createPart,
+  defaultSettings,
+  initialBlocks,
+  numberBlocks,
+  packPages,
+  parseCloze,
+  partInstruction,
+  readingInstructionText,
+  roman,
+} from "./paper";
 describe("Paper rules", () => {
   it("numbers questions consecutively without numbering section dividers", () => {
     expect(numberBlocks(initialBlocks).map((item) => item.number)).toEqual([0, 1, 2, 3, 4]);
@@ -30,5 +41,27 @@ describe("Paper rules", () => {
     expect(readingInstructionText(2, 5, 1, "B")).toBe("Read Texts 1 and 2 and answer question 5 in the Question-Answer Book for Part B.");
     expect(readingInstructionText(3, 1, 0, "A")).toBe("Read Texts 1, 2 and 3 and answer the questions in the Question-Answer Book for Part A.");
     expect(readingInstructionText(0, 1, 2, "A")).toBe("Read Text 1 and answer questions 1–2 in the Question-Answer Book for Part A.");
+  });
+  it("updates automatic instructions after reordering and preserves manual instructions", () => {
+    const part = createPart("B");
+    part.texts = [{ id: "text-b", title: "Text", body: "Passage" }];
+    part.blocks = initialBlocks;
+    expect(partInstruction(part, 4)).toBe(
+      "Read Text 1 and answer questions 5–8 in the Question-Answer Book for Part B.",
+    );
+    part.autoInstruction = false;
+    part.instruction = "Answer in complete sentences.";
+    expect(partInstruction(part, 4)).toBe("Answer in complete sentences.");
+  });
+  it("uses the new label in a part's default header, footer and instruction", () => {
+    const part = createPart("B", defaultSettings());
+    expect(part.label).toBe("B");
+    expect(part.paperLine).toBe("PAPER 1 PART B");
+    expect(part.footerPrefix).toBe("2026-MOCK-ENG LANG 1-B-");
+    expect(part.code).toBe("2026-MOCK-ENG LANG 1-B");
+    expect(part.autoInstruction).toBe(true);
+    expect(partInstruction(part)).toBe(
+      "Read Text 1 and answer the questions in the Question-Answer Book for Part B.",
+    );
   });
 });
