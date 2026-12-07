@@ -112,6 +112,7 @@ export function Editor({
   removePart: (index: number) => void;
   movePart: (from: number, to: number) => void;
   onRenamePart?: (index: number, label: string) => void;
+  onSelectPart?: (index: number) => void;
 }) {
   const [details, setDetails] = useState(true);
   const [open, setOpen] = useState("q1");
@@ -243,6 +244,7 @@ export function Editor({
                 }}
                 onClick={() => {
                   setActiveIndex(i);
+                  onSelectPart?.(i);
                   setEditingLabel(false);
                 }}
               >
