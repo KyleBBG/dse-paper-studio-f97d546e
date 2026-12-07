@@ -448,6 +448,7 @@ function Index() {
                     })
                   }
                   numberOffset={numberOffsets[partIndex] ?? 0}
+                  isLastPart={partIndex === parts.length - 1}
                 />
               );
             })}
