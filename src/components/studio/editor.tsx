@@ -116,7 +116,7 @@ export function Editor({
   onSelectPart?: (index: number) => void;
 }) {
   const [details, setDetails] = useState(true);
-  const [open, setOpen] = useState("q1");
+  const [open, setOpen] = useState("q4");
   const [menu, setMenu] = useState(false);
   const [editingLabel, setEditingLabel] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
@@ -527,6 +527,7 @@ export function Editor({
                 <div className="block-body">
                   <Field label="Headline">
                     <Input
+                      placeholder="e.g. The heartbeat of a neighbourhood"
                       value={text.title}
                       onChange={(e) => changeText(text.id, { title: e.target.value })}
                     />
@@ -534,6 +535,7 @@ export function Editor({
                   <Field label="Passage">
                     <Textarea
                       rows={15}
+                      placeholder="Paste or write the reading passage here. Separate paragraphs with a blank line..."
                       value={text.body}
                       onChange={(e) => changeText(text.id, { body: e.target.value })}
                     />
@@ -625,17 +627,28 @@ export function Editor({
                       >
                         {block.type === "section" ? (
                           <Input
+                            placeholder="e.g. Text 2"
                             value={block.text}
                             onChange={(e) => update(block.id, { text: e.target.value })}
                           />
                         ) : (
                           <Textarea
                             rows={block.type === "cloze" || block.type === "table" ? 6 : 3}
+                            placeholder={
+                              block.type === "cloze"
+                                ? "Complete the summary below.\nWrap each answer in [square brackets], e.g. Hong Kong’s [wet markets]..."
+                                : "Enter the question prompt here..."
+                            }
                             value={block.text}
                             onChange={(e) => update(block.id, { text: e.target.value })}
                           />
                         )}
                       </Field>
+                      {block.type === "cloze" && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Tip: Wrap answers in [square brackets] (e.g. [heritage]) to create numbered blanks automatically.
+                        </p>
+                      )}
                       {block.type !== "section" && (
                         <div className="field-row">
                           <Field label="Marks">
@@ -698,6 +711,7 @@ export function Editor({
                               <label className="option-field" key={i}>
                                 <span className="option-letter">{choices[i]}</span>
                                 <Input
+                                  placeholder={`Choice ${choices[i]}...`}
                                   value={option}
                                   aria-label={`Option ${choices[i]}`}
                                   onChange={(e) =>
@@ -735,6 +749,7 @@ export function Editor({
                             <div className="statement-editor" key={s.id}>
                               <Textarea
                                 aria-label={`Statement ${i + 1}`}
+                                placeholder={`Statement ${i + 1}...`}
                                 value={s.text}
                                 rows={2}
                                 onChange={(e) =>
@@ -797,11 +812,14 @@ export function Editor({
                           <div className="field">
                             <span>Proofreading rows</span>
                           </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            Tip: Enter a line containing one mistake and its correction. Tick “ex.” for a worked sample row (0 marks).
+                          </p>
                           {block.proofRows.map((row, i) => (
                             <div className="table-row-editor" key={row.id}>
                               <Input
                                 aria-label={`Summary ${i + 1}`}
-                                placeholder="Wrong text…"
+                                placeholder="Line with one error..."
                                 value={row.summary}
                                 onChange={(e) =>
                                   update(block.id, {
@@ -814,7 +832,7 @@ export function Editor({
                               <Input
                                 className="answer-field"
                                 aria-label={`Correction ${i + 1}`}
-                                placeholder="Correction"
+                                placeholder="Correct word"
                                 value={row.answer}
                                 onChange={(e) =>
                                   update(block.id, {
@@ -824,7 +842,10 @@ export function Editor({
                                   })
                                 }
                               />
-                              <label className="example-toggle" title="Example row">
+                              <label
+                                className="example-toggle"
+                                title="Mark as example row (shown with answer, excluded from marks)"
+                              >
                                 <input
                                   type="checkbox"
                                   checked={row.example}
@@ -885,7 +906,7 @@ export function Editor({
                             <div className="table-row-editor" key={pair.id}>
                               <Input
                                 aria-label={`Item ${i + 1}`}
-                                placeholder="Person or item…"
+                                placeholder="Person or item..."
                                 value={pair.item}
                                 onChange={(e) =>
                                   update(block.id, {
@@ -911,7 +932,10 @@ export function Editor({
                                   })
                                 }
                               />
-                              <label className="example-toggle" title="Example row">
+                              <label
+                                className="example-toggle"
+                                title="Mark as example row (shown with answer, excluded from marks)"
+                              >
                                 <input
                                   type="checkbox"
                                   checked={pair.example}
@@ -970,6 +994,7 @@ export function Editor({
                           <Field label="Comment choices (one per line, A–G)">
                             <Textarea
                               rows={5}
+                              placeholder="Write one choice per line (up to 7 lines, automatically labelled A–G)..."
                               value={block.matchingChoices.join("\n")}
                               onChange={(e) =>
                                 update(block.id, {
@@ -984,6 +1009,7 @@ export function Editor({
                         <>
                           <Field label="Column headers (comma separated)">
                             <Input
+                              placeholder="e.g. Group, Action, Reason"
                               value={block.tableHead.join(", ")}
                               onChange={(e) =>
                                 update(block.id, {
@@ -1003,6 +1029,7 @@ export function Editor({
                               {row.cells.map((cell, j) => (
                                 <Input
                                   key={cell.id}
+                                  placeholder="Text or [answer]"
                                   aria-label={`Row ${i + 1} column ${j + 1}`}
                                   value={cell.text}
                                   onChange={(e) =>
