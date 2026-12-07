@@ -17,6 +17,7 @@ import { readingRows, visibleLineNumber, type ReadingRow } from "@/lib/reading";
 function Check({ correct }: { correct: boolean }) {
   return <span className={`exam-check${correct ? " correct" : ""}`}>{correct ? "✓" : ""}</span>;
 }
+
 export function Question({
   block,
   number,
@@ -129,7 +130,7 @@ export function Question({
             </tr>
           </thead>
           <tbody>
-            {block.proofRows.map((row, i) => (
+            {block.proofRows.map((row) => (
               <tr key={row.id}>
                 <td>{row.example ? `(example) ${row.summary}` : row.summary}</td>
                 <td className={teacher && row.answer ? "model-answer" : ""}>
@@ -208,6 +209,7 @@ export function Question({
     </div>
   );
 }
+
 function Footer({
   settings,
   page,
@@ -230,7 +232,9 @@ function Footer({
     </footer>
   );
 }
-function Header({ settings }: { settings: PaperSettings }) {
+
+function Header({ settings, partLabel }: { settings: PaperSettings; partLabel?: string }) {
+  const badge = partLabel || settings.partLabel;
   return (
     <header className="page-head">
       <div className="head-left">
@@ -241,7 +245,7 @@ function Header({ settings }: { settings: PaperSettings }) {
       </div>
       <div className="head-center">
         <div className="part-box">
-          <strong>{settings.partLabel}</strong>
+          <strong>{badge}</strong>
           <span>{settings.subtitle}</span>
         </div>
       </div>
@@ -249,6 +253,7 @@ function Header({ settings }: { settings: PaperSettings }) {
     </header>
   );
 }
+
 function ReadingLine({ row }: { row: ReadingRow }) {
   if (row.kind === "heading")
     return (
@@ -265,10 +270,12 @@ function ReadingLine({ row }: { row: ReadingRow }) {
     </div>
   );
 }
+
 export function PaperPreview({
   blocks,
   texts,
   settings,
+  partLabel,
   teacher,
   reading,
   onPageCount,
@@ -276,6 +283,7 @@ export function PaperPreview({
   blocks: Block[];
   texts: ReadingText[];
   settings: PaperSettings;
+  partLabel?: string;
   teacher: boolean;
   reading: boolean;
   onPageCount: (n: number) => void;
@@ -285,6 +293,7 @@ export function PaperPreview({
   const [rows, setRows] = useState<ReadingRow[]>(() => readingRows(texts, (s) => s.length * 6.7));
   const numbered = numberBlocks(blocks);
   const marks = blocks.reduce((sum, b) => sum + b.marks, 0);
+
   useEffect(() => {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
@@ -293,6 +302,7 @@ export function PaperPreview({
       setRows(readingRows(texts, (s) => context.measureText(s).width));
     }
   }, [texts]);
+
   useEffect(() => {
     const element = measured.current;
     if (!element) return;
@@ -307,7 +317,9 @@ export function PaperPreview({
     observer.observe(element);
     return () => observer.disconnect();
   }, [blocks, teacher, reading, rows]);
+
   useEffect(() => onPageCount(pages.length), [pages.length, onPageCount]);
+
   return (
     <>
       <div className="paper-measure" ref={measured} aria-hidden="true">
@@ -342,7 +354,7 @@ export function PaperPreview({
               </div>
             ) : (
               <div className="qa-page-body">
-                {pageIndex === 0 && <Header settings={settings} />}
+                {pageIndex === 0 && <Header settings={settings} partLabel={partLabel} />}
                 <div className="margin-note left">{settings.marginWarning}</div>
                 <div className="margin-note right">{settings.marginWarning}</div>
                 <div className="frame-box">
