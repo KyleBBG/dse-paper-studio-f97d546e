@@ -366,7 +366,7 @@ export function normalizeParts(
 }
 export function defaultSettings(): PaperSettings {
   return {
-    title: "HKDSE 2026",
+    title: "Mock Exam 2026",
     language: "ENGLISH LANGUAGE",
     paperLine: "PAPER 1 PART A",
     bookLine: "QUESTION-ANSWER BOOK",
@@ -374,13 +374,13 @@ export function defaultSettings(): PaperSettings {
     partLabel: "A",
     subtitle: "COMPULSORY",
     instruction: "Read Text 1 and answer questions 1–4.",
-    code: "2026-DSE-ENG LANG 1-A",
+    code: "2026-MOCK-ENG LANG 1-A",
     autoMarks: true,
     marksText: "",
     marginWarning: "Answers written in the margins will not be marked.",
     endLabel: "END OF PART A",
     startPage: 1,
-    footerPrefix: "2026-DSE-ENG LANG 1-A-",
+    footerPrefix: "2026-MOCK-ENG LANG 1-A-",
     parts: [],
   };
 }
