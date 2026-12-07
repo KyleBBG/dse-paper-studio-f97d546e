@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, Download, FileText, History, Layers2, Printer, RotateCcw, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
 import {
   AlertDialog,
@@ -101,6 +101,7 @@ function Index() {
   const [loadError, setLoadError] = useState("");
   const [exportLog, setExportLog] = useState<{ time: string; mode: string; part: string }[]>([]);
   const [restored, setRestored] = useState(false);
+  const partRefs = useRef<(HTMLDivElement | null)[]>([]);
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
   const blocks = activePart.blocks;
   const texts = activePart.texts;
@@ -161,6 +162,15 @@ function Index() {
     next.splice(to, 0, moved!);
     setParts(next);
     setActiveIndex(Math.max(0, next.findIndex((p) => p.id === activeId)));
+  };
+  const jumpToPart = (index: number) => {
+    setActiveIndex(index);
+    requestAnimationFrame(() => {
+      partRefs.current[index]?.scrollIntoView({
+        behavior: "auto",
+        block: "start",
+      });
+    });
   };
   const resetPaper = () => {
     const fresh = defaultSettings();
@@ -375,6 +385,7 @@ function Index() {
             addPart,
             removePart,
             movePart,
+            onSelectPart: jumpToPart,
           }}
         />
         <section className="preview-panel" aria-label="Live paper preview">
@@ -431,27 +442,33 @@ function Index() {
                 startPage: settings.startPage + pageOffset,
               };
               return (
-               <PaperPreview
+                <div
                   key={part.id}
-                  {...{
-                    blocks: part.blocks,
-                    texts: part.texts,
-                    settings: partSettings,
-                    teacher,
-                    reading,
+                  ref={(el) => {
+                    partRefs.current[partIndex] = el;
                   }}
-                  onPageCount={(n) =>
-                    setPageCounts((cs) => {
-                      if (cs[partIndex] === n) return cs;
-                      const next = [...cs];
-                      next[partIndex] = n;
-                      return next;
-                    })
-                  }
-                  numberOffset={numberOffsets[partIndex] ?? 0}
-                  isLastPart={partIndex === parts.length - 1}
-                  showEndOfPaper={settings.showEndOfPaper}
-                />
+                >
+                  <PaperPreview
+                    {...{
+                      blocks: part.blocks,
+                      texts: part.texts,
+                      settings: partSettings,
+                      teacher,
+                      reading,
+                    }}
+                    onPageCount={(n) =>
+                      setPageCounts((cs) => {
+                        if (cs[partIndex] === n) return cs;
+                        const next = [...cs];
+                        next[partIndex] = n;
+                        return next;
+                      })
+                    }
+                    numberOffset={numberOffsets[partIndex] ?? 0}
+                    isLastPart={partIndex === parts.length - 1}
+                    showEndOfPaper={settings.showEndOfPaper}
+                  />
+                </div>
               );
             })}
           </div>
