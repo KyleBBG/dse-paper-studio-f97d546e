@@ -310,12 +310,13 @@ export function PaperPreview({
   const [rows, setRows] = useState<ReadingRow[]>(() => readingRows(texts, (s) => s.length * 6.7));
   const numbered = numberBlocks(blocks);
   const marks = blocks.reduce((sum, b) => sum + b.marks, 0);
+  const badge = partLabel || settings.partLabel;
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (context) {
-      context.font = '15px "Times New Roman"';
+      context.font = '12.5px "Times New Roman"';
       setRows(readingRows(texts, (s) => context.measureText(s).width));
     }
   }, [texts]);
@@ -359,7 +360,7 @@ export function PaperPreview({
       <div className="paper-stack">
         {pages.map((indices, pageIndex) => (
           <article className="paper-page" aria-label={`Paper page ${pageIndex + 1}`} key={pageIndex}>
-           {reading ? (
+            {reading ? (
               <div className="reading-page-body">
                 {pageIndex === 0 && (
                   <div className="reading-part-banner">
