@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BookOpen, Check, Download, FileText, Layers2, Printer, RotateCcw, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
+import { BookOpen, Check, Download, FileText, History, Layers2, Printer, RotateCcw, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -92,6 +92,8 @@ function Index() {
   const [reading, setReading] = useState(false);
   const [teacher, setTeacher] = useState(false);
   const [pageCounts, setPageCounts] = useState<number[]>([1]);
+  const [loadError, setLoadError] = useState("");
+  const [exportLog, setExportLog] = useState<{ time: string; mode: string; part: string }[]>([]);
   const [restored, setRestored] = useState(false);
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
   const blocks = activePart.blocks;
@@ -193,7 +195,13 @@ function Index() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result)) as Partial<Draft>;
-        if (Array.isArray(parsed.blocks) || Array.isArray(parsed.texts) || parsed.settings?.parts?.length) {
+        const hasParts = parsed.settings?.parts?.some((p) => Array.isArray(p?.blocks));
+        if (!Array.isArray(parsed.blocks) && !hasParts) {
+          setLoadError("Invalid paper file — no question blocks found.");
+          return;
+        }
+        setLoadError("");
+        if (hasParts || Array.isArray(parsed.blocks) || Array.isArray(parsed.texts)) {
           setParts(
             normalizeParts(
               parsed.settings ?? defaultSettings(),
@@ -205,11 +213,29 @@ function Index() {
         }
         if (parsed.settings) setSettings(savedDraftSettings(defaultSettings(), parsed.settings));
       } catch {
-        // Ignore malformed files; keep the current paper.
+        setLoadError("Invalid paper file — could not read JSON.");
       }
     };
     reader.readAsText(file);
   };
+  const printPaper = () => {
+    setExportLog((log) =>
+      [
+        {
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          mode: teacher ? "Teacher" : "Student",
+          part: activePart.label || "A",
+        },
+        ...log,
+      ].slice(0, 5),
+    );
+    window.print();
+  };
+  const numberOffsets: number[] = [];
+  parts.reduce((acc, p) => {
+    numberOffsets.push(acc);
+    return acc + p.blocks.filter((b) => b.type !== "section").length;
+  }, 0);
   return (
     <main className="studio">
       <header className="app-header">
@@ -247,6 +273,18 @@ function Index() {
             <Check size={13} />
             {restored ? "Draft restored" : "Current session"}
           </span>
+          {loadError && <span className="load-error">{loadError}</span>}
+          {exportLog.length > 0 && (
+            <span
+              className="session-note"
+              title={exportLog
+                .map((e) => `${e.time} · ${e.mode} mode · Part ${e.part}`)
+                .join("\n")}
+            >
+              <History size={13} />
+              Last export {exportLog[0]?.time} · {exportLog[0]?.mode} mode · Part {exportLog[0]?.part}
+            </span>
+          )}
           <input
             type="file"
             accept="application/json"
@@ -293,7 +331,7 @@ function Index() {
             className="print-tip"
             data-tip="Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”."
           >
-            <Button onClick={() => window.print()}>
+            <Button onClick={printPaper}>
               <Printer />
               Export / Print PDF
             </Button>
@@ -384,6 +422,7 @@ function Index() {
                       return next;
                     })
                   }
+                  numberOffset={numberOffsets[partIndex] ?? 0}
                 />
               );
             })}

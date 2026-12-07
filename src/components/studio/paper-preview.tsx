@@ -233,7 +233,13 @@ function Footer({
   );
 }
 
-function Header({ settings, partLabel }: { settings: PaperSettings; partLabel?: string }) {
+function Header({
+  settings,
+  partLabel,
+}: {
+  settings: PaperSettings;
+  partLabel?: string | undefined;
+}) {
   const badge = partLabel || settings.partLabel;
   return (
     <header className="page-head">
@@ -279,14 +285,16 @@ export function PaperPreview({
   teacher,
   reading,
   onPageCount,
+  numberOffset = 0,
 }: {
   blocks: Block[];
   texts: ReadingText[];
   settings: PaperSettings;
-  partLabel?: string;
+  partLabel?: string | undefined;
   teacher: boolean;
   reading: boolean;
   onPageCount: (n: number) => void;
+  numberOffset?: number;
 }) {
   const measured = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<number[][]>([blocks.map((_, i) => i)]);
@@ -331,7 +339,11 @@ export function PaperPreview({
             ))
           : numbered.map(({ block, number }) => (
               <div key={block.id}>
-                <Question block={block} number={number} teacher={teacher} />
+                <Question
+                  block={block}
+                  number={block.type === "section" ? number : number + numberOffset}
+                  teacher={teacher}
+                />
               </div>
             ))}
       </div>
@@ -360,7 +372,10 @@ export function PaperPreview({
                 <div className="frame-box">
                   {pageIndex === 0 && (
                     <div className="frame-instruction">
-                      <span>{settings.instruction}</span>
+                      <span>
+                        <strong className="frame-part-name">PART {settings.partLabel}</strong>
+                        {settings.instruction}
+                      </span>
                       <span className="frame-marks">
                         ({settings.autoMarks ? marks : settings.marksText}{" "}
                         {(settings.autoMarks ? marks : 1) === 1 ? "mark" : "marks"})
@@ -370,7 +385,14 @@ export function PaperPreview({
                   {indices.map((index) => {
                     const item = numbered[index];
                     return item ? (
-                      <Question key={item.block.id} {...item} teacher={teacher} />
+                      <Question
+                        key={item.block.id}
+                        {...item}
+                        number={
+                          item.block.type === "section" ? item.number : item.number + numberOffset
+                        }
+                        teacher={teacher}
+                      />
                     ) : null;
                   })}
                   {pageIndex === pages.length - 1 && (
