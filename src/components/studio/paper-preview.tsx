@@ -296,6 +296,7 @@ export function PaperPreview({
   reading,
   onPageCount,
   numberOffset = 0,
+  isLastPart = true,
 }: {
   blocks: Block[];
   texts: ReadingText[];
@@ -305,6 +306,7 @@ export function PaperPreview({
   reading: boolean;
   onPageCount: (n: number) => void;
   numberOffset?: number;
+  isLastPart?: boolean;
 }) {
   const measured = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<number[][]>([blocks.map((_, i) => i)]);
@@ -369,7 +371,12 @@ export function PaperPreview({
                     <div className="reading-part-instruction">
                       {(settings as PaperSettings & { readingInstruction?: string })
                         .readingInstruction ||
-                        readingInstructionText(texts.length, numberOffset + 1, blocks.filter((b) => b.type !== "section").length, badge)}
+                        readingInstructionText(
+                          texts.length,
+                          numberOffset + 1,
+                          blocks.filter((b) => b.type !== "section").length,
+                          badge,
+                        )}
                     </div>
                   </div>
                 )}
@@ -406,10 +413,10 @@ export function PaperPreview({
                       />
                     ) : null;
                   })}
-                 {pageIndex === pages.length - 1 && (
+                  {pageIndex === pages.length - 1 && (
                     <div className="end-part">
                       <div>{settings.endLabel}</div>
-                      <div className="end-paper">END OF PAPER</div>
+                      {isLastPart && <div className="end-paper">END OF PAPER</div>}
                     </div>
                   )}
                 </div>
