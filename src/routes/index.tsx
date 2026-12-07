@@ -1,6 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BookOpen, Check, Download, FileText, Layers2, Printer, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
+import { BookOpen, Check, Download, FileText, Layers2, Printer, RotateCcw, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
@@ -64,16 +75,23 @@ const PART_KEYS: (keyof PaperSettings)[] = [
   "endLabel",
 ];
 function Index() {
-  const [parts, setParts] = useState<PaperPart[]>(() =>
-    normalizeParts(defaultSettings(), initialBlocks, initialTexts),
-  );
+  const [parts, setParts] = useState<PaperPart[]>(() => [
+    {
+      id: "part-a",
+      label: defaultSettings().partLabel,
+      subtitle: "COMPULSORY",
+      instruction: "Read Text 1 and answer questions 1–4.",
+      marksText: "",
+      endLabel: "END OF PART A",
+      blocks: initialBlocks,
+      texts: initialTexts,
+    },
+  ]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [settings, setSettings] = useState<PaperSettings>(() =>
-    savedDraftSettings(defaultSettings(), loadDraft()?.settings),
-  );
+  const [settings, setSettings] = useState<PaperSettings>(defaultSettings);
   const [reading, setReading] = useState(false);
   const [teacher, setTeacher] = useState(false);
-  const [pageCount, setPageCount] = useState(1);
+  const [pageCounts, setPageCounts] = useState<number[]>([1]);
   const [restored, setRestored] = useState(false);
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
   const blocks = activePart.blocks;
@@ -118,6 +136,24 @@ function Index() {
     setParts((ps) => ps.filter((_, i) => i !== index));
     setActiveIndex((i) => Math.max(0, Math.min(i >= index ? i - 1 : i, parts.length - 2)));
   };
+  const resetPaper = () => {
+    const fresh = defaultSettings();
+    setParts([
+      {
+        id: "part-a",
+        label: fresh.partLabel,
+        subtitle: fresh.subtitle,
+        instruction: fresh.instruction,
+        marksText: "",
+        endLabel: fresh.endLabel,
+        blocks: initialBlocks,
+        texts: initialTexts,
+      },
+    ]);
+    setSettings(fresh);
+    setActiveIndex(0);
+    setRestored(false);
+  };
   useEffect(() => {
     const draft = loadDraft();
     if (draft) {
@@ -139,6 +175,7 @@ function Index() {
     }, 400);
     return () => clearTimeout(timer);
   }, [blocks, texts, settings, parts, activeIndex]);
+  const totalPages = parts.reduce((sum, _, i) => sum + (pageCounts[i] ?? 1), 0);
   const saveJson = () => {
     const blob = new Blob(
       [JSON.stringify({ blocks, texts, settings: { ...settings, parts } }, null, 2)],
@@ -231,6 +268,27 @@ function Index() {
               Load JSON
             </label>
           </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline">
+                <RotateCcw />
+                Reset
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Reset this paper?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This clears every part, question block and reading text, and restores the starter
+                  paper. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={resetPaper}>Confirm Reset</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <span
             className="print-tip"
             data-tip="Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”."
@@ -294,15 +352,46 @@ function Index() {
               </span>
               <span>A4 · 210 × 297 mm</span>
             </div>
-            <PaperPreview
-              {...{ blocks, texts, settings: activeSettings, teacher, reading }}
-              onPageCount={setPageCount}
-            />
+            {parts.map((part, partIndex) => {
+              const pageOffset = pageCounts
+                .slice(0, partIndex)
+                .reduce((sum, n) => sum + n, 0);
+              const partSettings: PaperSettings = {
+                ...settings,
+                part: (part.label || "A") as PaperSettings["part"],
+                partLabel: part.label,
+                subtitle: part.subtitle,
+                instruction: part.instruction,
+                marksText: part.marksText,
+                endLabel: part.endLabel,
+                startPage: settings.startPage + pageOffset,
+              };
+              return (
+                <PaperPreview
+                  key={part.id}
+                  {...{
+                    blocks: part.blocks,
+                    texts: part.texts,
+                    settings: partSettings,
+                    teacher,
+                    reading,
+                  }}
+                  onPageCount={(n) =>
+                    setPageCounts((cs) => {
+                      if (cs[partIndex] === n) return cs;
+                      const next = [...cs];
+                      next[partIndex] = n;
+                      return next;
+                    })
+                  }
+                />
+              );
+            })}
           </div>
           <div className="preview-status">
             <span>
               <FileText size={12} />
-              {pageCount} {pageCount === 1 ? "page" : "pages"}
+              {totalPages} {totalPages === 1 ? "page" : "pages"}
               <span className="mx-1">·</span>A4 portrait
             </span>
             <span className={teacher ? "teacher-indicator" : ""}>
