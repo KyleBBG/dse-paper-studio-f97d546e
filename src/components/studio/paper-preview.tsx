@@ -297,6 +297,7 @@ export function PaperPreview({
   onPageCount,
   numberOffset = 0,
   isLastPart = true,
+  showEndOfPaper,
 }: {
   blocks: Block[];
   texts: ReadingText[];
@@ -307,6 +308,7 @@ export function PaperPreview({
   onPageCount: (n: number) => void;
   numberOffset?: number;
   isLastPart?: boolean;
+  showEndOfPaper?: boolean;
 }) {
   const measured = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<number[][]>([blocks.map((_, i) => i)]);
