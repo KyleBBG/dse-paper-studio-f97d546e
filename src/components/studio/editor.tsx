@@ -97,6 +97,7 @@ export function Editor({
   removePart,
   movePart,
   onRenamePart,
+  onSelectPart,
 }: {
   blocks: Block[];
   setBlocks: (b: Block[]) => void;
