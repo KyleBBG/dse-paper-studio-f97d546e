@@ -78,6 +78,7 @@ export interface PaperSettings {
   marksText: string;
   marginWarning: string;
   endLabel: string;
+  showEndOfPaper?: boolean;
   startPage: number;
   footerPrefix: string;
   parts?: PaperPart[];
