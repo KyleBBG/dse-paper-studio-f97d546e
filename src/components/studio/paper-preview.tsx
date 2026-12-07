@@ -124,14 +124,19 @@ export function Question({
       )}
       {block.type === "proof" &&
         (() => {
+          const [summaryHead, middleHead, correctionHead] = block.proofHead ?? [
+            "Summary",
+            "",
+            "Correction",
+          ];
           let romanIndex = 0;
           return (
             <table className="proof-table">
               <thead>
                 <tr>
-                  <th>Summary</th>
-                  <th aria-label="Item number"></th>
-                  <th>Correction</th>
+                  <th>{summaryHead}</th>
+                  <th aria-label={middleHead || "Item number"}>{middleHead}</th>
+                  <th>{correctionHead}</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,15 +164,20 @@ export function Question({
         })()}
       {block.type === "matching" &&
         (() => {
+          const [leftHead, middleHead, answerHead] = block.matchingHead ?? [
+            "",
+            "",
+            "Answer",
+          ];
           let romanIndex = 0;
           return (
             <div className="matching-layout">
               <table className="matching-table">
                 <thead>
                   <tr>
-                    <th></th>
-                    <th aria-label="Item number"></th>
-                    <th>Answer</th>
+                    <th>{leftHead}</th>
+                    <th aria-label={middleHead || "Item number"}>{middleHead}</th>
+                    <th>{answerHead}</th>
                   </tr>
                 </thead>
                 <tbody>
