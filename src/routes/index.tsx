@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
 import {
+  createPart,
   defaultSettings,
   initialBlocks,
   initialTexts,
+  normalizeParts,
   type Block,
+  type PaperPart,
   type PaperSettings,
   type ReadingText,
 } from "@/lib/paper";
@@ -53,9 +56,18 @@ function savedDraftSettings(base: PaperSettings, saved: PaperSettings | undefine
   if (!saved) return base;
   return { ...base, ...saved, part: saved.part ?? base.part };
 }
+const PART_KEYS: (keyof PaperSettings)[] = [
+  "partLabel",
+  "subtitle",
+  "instruction",
+  "marksText",
+  "endLabel",
+];
 function Index() {
-  const [blocks, setBlocks] = useState(initialBlocks);
-  const [texts, setTexts] = useState(initialTexts);
+  const [parts, setParts] = useState<PaperPart[]>(() =>
+    normalizeParts(defaultSettings(), initialBlocks, initialTexts),
+  );
+  const [activeIndex, setActiveIndex] = useState(0);
   const [settings, setSettings] = useState<PaperSettings>(() =>
     savedDraftSettings(defaultSettings(), loadDraft()?.settings),
   );
@@ -63,28 +75,75 @@ function Index() {
   const [teacher, setTeacher] = useState(false);
   const [pageCount, setPageCount] = useState(1);
   const [restored, setRestored] = useState(false);
+  const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
+  const blocks = activePart.blocks;
+  const texts = activePart.texts;
+  const activeSettings: PaperSettings = {
+    ...settings,
+    part: (activePart.label || "A") as PaperSettings["part"],
+    partLabel: activePart.label,
+    subtitle: activePart.subtitle,
+    instruction: activePart.instruction,
+    marksText: activePart.marksText,
+    endLabel: activePart.endLabel,
+  };
+  const updateActivePart = (patch: Partial<PaperPart>) =>
+    setParts((ps) =>
+      ps.map((p, i) => (i === Math.min(activeIndex, ps.length - 1) ? { ...p, ...patch } : p)),
+    );
+  const setBlocks = (b: Block[]) => updateActivePart({ blocks: b });
+  const setTexts = (t: ReadingText[]) => updateActivePart({ texts: t });
+  const updateSettings = (patch: PaperSettings) => {
+    const partPatch: Partial<PaperPart> = {};
+    const global: Partial<PaperSettings> = { ...patch };
+    for (const key of PART_KEYS) {
+      partPatch[key as keyof PaperPart] = patch[key] as never;
+      delete global[key];
+    }
+    setSettings((s) => ({ ...s, ...global }));
+    if (Object.keys(partPatch).length > 0) updateActivePart(partPatch);
+  };
+  const addPart = () => {
+    const used = new Set(parts.map((p) => p.label.trim().toUpperCase()));
+    let label = "";
+    for (let i = 0; i < 26 && !label; i++) {
+      const candidate = String.fromCharCode(65 + i);
+      if (!used.has(candidate)) label = candidate;
+    }
+    setParts((ps) => [...ps, createPart(label || String(ps.length + 1))]);
+    setActiveIndex(parts.length);
+  };
+  const removePart = (index: number) => {
+    if (parts.length === 1) return;
+    setParts((ps) => ps.filter((_, i) => i !== index));
+    setActiveIndex((i) => Math.max(0, Math.min(i >= index ? i - 1 : i, parts.length - 2)));
+  };
   useEffect(() => {
     const draft = loadDraft();
     if (draft) {
-      setBlocks(draft.blocks);
-      setTexts(draft.texts);
+      setParts(normalizeParts(draft.settings, draft.blocks, draft.texts));
+      setActiveIndex(0);
       setRestored(true);
     }
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ blocks, texts, settings }));
+        localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({ blocks, texts, settings: { ...settings, parts } }),
+        );
       } catch {
         // Storage full or unavailable: keep editing without persistence.
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [blocks, texts, settings]);
+  }, [blocks, texts, settings, parts, activeIndex]);
   const saveJson = () => {
-    const blob = new Blob([JSON.stringify({ blocks, texts, settings }, null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob(
+      [JSON.stringify({ blocks, texts, settings: { ...settings, parts } }, null, 2)],
+      { type: "application/json" },
+    );
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -97,8 +156,16 @@ function Index() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result)) as Partial<Draft>;
-        if (Array.isArray(parsed.blocks)) setBlocks(parsed.blocks);
-        if (Array.isArray(parsed.texts)) setTexts(parsed.texts);
+        if (Array.isArray(parsed.blocks) || Array.isArray(parsed.texts) || parsed.settings?.parts?.length) {
+          setParts(
+            normalizeParts(
+              parsed.settings ?? defaultSettings(),
+              Array.isArray(parsed.blocks) ? parsed.blocks : [],
+              Array.isArray(parsed.texts) ? parsed.texts : [],
+            ),
+          );
+          setActiveIndex(0);
+        }
         if (parsed.settings) setSettings(savedDraftSettings(defaultSettings(), parsed.settings));
       } catch {
         // Ignore malformed files; keep the current paper.
@@ -176,7 +243,22 @@ function Index() {
         </div>
       </header>
       <div className="workspace">
-        <Editor {...{ blocks, setBlocks, texts, setTexts, settings, setSettings, reading }} />
+        <Editor
+          {...{
+            blocks,
+            setBlocks,
+            texts,
+            setTexts,
+            settings: activeSettings,
+            setSettings: updateSettings,
+            reading,
+            parts,
+            activeIndex,
+            setActiveIndex,
+            addPart,
+            removePart,
+          }}
+        />
         <section className="preview-panel" aria-label="Live paper preview">
           <div className="preview-toolbar">
             <div className="preview-title">
@@ -208,12 +290,12 @@ function Index() {
             <div className="page-caption">
               <span>
                 {reading ? "Reading passages" : "Question-answer book"}
-                <span className="mx-2">/</span>Part {settings.part}
+                <span className="mx-2">/</span>Part {activeSettings.part}
               </span>
               <span>A4 · 210 × 297 mm</span>
             </div>
             <PaperPreview
-              {...{ blocks, texts, settings, teacher, reading }}
+              {...{ blocks, texts, settings: activeSettings, teacher, reading }}
               onPageCount={setPageCount}
             />
           </div>

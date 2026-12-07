@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { ChevronLeft as AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Copy, GripVertical, ListChecks, ListPlus, Minus, Plus, Settings2, SquarePen, Table2, TextCursorInput, Trash2 } from "lucide-react";
+import { ChevronLeft as AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Copy, GripVertical, ListChecks, ListPlus, Minus, Pencil, Plus, Settings2, SquarePen, Table2, TextCursorInput, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +23,7 @@ import {
   type Block,
   type BlockType,
   type Choice,
+  type PaperPart,
   type PaperSettings,
   type ReadingText,
   type Truth,
@@ -67,6 +68,11 @@ export function Editor({
   settings,
   setSettings,
   reading,
+  parts,
+  activeIndex,
+  setActiveIndex,
+  addPart,
+  removePart,
 }: {
   blocks: Block[];
   setBlocks: (b: Block[]) => void;
@@ -75,10 +81,16 @@ export function Editor({
   settings: PaperSettings;
   setSettings: (p: PaperSettings) => void;
   reading: boolean;
+  parts: PaperPart[];
+  activeIndex: number;
+  setActiveIndex: (i: number) => void;
+  addPart: () => void;
+  removePart: (index: number) => void;
 }) {
   const [details, setDetails] = useState(true);
   const [open, setOpen] = useState("q1");
   const [menu, setMenu] = useState(false);
+  const [editingLabel, setEditingLabel] = useState(false);
   const update = (id: string, patch: Partial<Block>) =>
     setBlocks(blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const reorder = (index: number, direction: number) => {
@@ -137,6 +149,76 @@ export function Editor({
         </p>
       </div>
       <div className="editor-scroll">
+        <div className="part-tabs" role="tablist" aria-label="Paper parts">
+          {parts.map((part, i) => {
+            const active = i === Math.min(activeIndex, parts.length - 1);
+            return (
+              <Button
+                key={part.id}
+                role="tab"
+                aria-selected={active}
+                variant="ghost"
+                data-active={active}
+                onClick={() => {
+                  setActiveIndex(i);
+                  setEditingLabel(false);
+                }}
+              >
+                {editingLabel && active ? (
+                  <input
+                    className="part-label-input"
+                    aria-label="Part label"
+                    maxLength={3}
+                    value={part.label}
+                    autoFocus
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) =>
+                      setSettings({ ...settings, partLabel: e.target.value })
+                    }
+                    onBlur={() => setEditingLabel(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") setEditingLabel(false);
+                    }}
+                  />
+                ) : (
+                  <span
+                    className="part-label-text"
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      setEditingLabel(true);
+                    }}
+                  >
+                    {part.label || `Part ${i + 1}`}
+                  </span>
+                )}
+                {parts.length > 1 && (
+                  <span
+                    role="button"
+                    tabIndex={-1}
+                    className="part-remove"
+                    title={`Remove part ${part.label}`}
+                    aria-label={`Remove part ${part.label}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removePart(i);
+                    }}
+                  >
+                    <Trash2 size={11} />
+                  </span>
+                )}
+              </Button>
+            );
+          })}
+          <Button
+            variant="ghost"
+            className="part-add"
+            title="Add part"
+            aria-label="Add part"
+            onClick={addPart}
+          >
+            <Plus size={13} />
+          </Button>
+        </div>
         <Button
           variant="ghost"
           className="details-toggle"

@@ -499,6 +499,56 @@
   padding: 27px 32px 50px;
   scrollbar-width: thin;
 }
+.part-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.part-tabs button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.part-tabs button[data-active="true"] {
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: 0 1px 3px oklch(0.2 0 0 / 0.05);
+}
+.part-label-text {
+  cursor: text;
+}
+.part-label-input {
+  width: 42px;
+  height: 20px;
+  font-size: 11px;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--foreground);
+  outline: none;
+}
+.part-remove {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+.part-remove:hover {
+  color: var(--destructive);
+  opacity: 1;
+}
 .page-caption {
   width: 794px;
   max-width: 100%;
