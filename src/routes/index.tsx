@@ -101,6 +101,7 @@ function Index() {
   const [loadError, setLoadError] = useState("");
   const [exportLog, setExportLog] = useState<{ time: string; mode: string; part: string }[]>([]);
   const [restored, setRestored] = useState(false);
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const partRefs = useRef<(HTMLDivElement | null)[]>([]);
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
   const blocks = activePart.blocks;
@@ -165,12 +166,17 @@ function Index() {
   };
   const jumpToPart = (index: number) => {
     setActiveIndex(index);
-    requestAnimationFrame(() => {
-      partRefs.current[index]?.scrollIntoView({
-        behavior: "auto",
-        block: "start",
-      });
-    });
+    setTimeout(() => {
+      const container = previewScrollRef.current;
+      const target = partRefs.current[index];
+      if (!container || !target) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const nextScrollTop = container.scrollTop + (targetRect.top - containerRect.top);
+
+      container.scrollTop = Math.max(0, nextScrollTop);
+    }, 0);
   };
   const resetPaper = () => {
     const fresh = defaultSettings();
@@ -415,7 +421,7 @@ function Index() {
               </Button>
             </div>
           </div>
-          <div className="preview-scroll">
+          <div className="preview-scroll" ref={previewScrollRef}>
             <div className="page-caption">
               <span>
                 {reading ? "Reading passages" : "Question-answer book"}
