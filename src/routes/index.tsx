@@ -31,17 +31,17 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "DSE Paper Studio — HKDSE English Reading Paper Editor" },
+      { title: "Exam Paper Studio – Mock Exam English Reading Paper Editor" },
       {
         name: "description",
         content:
-          "Create authentic HKDSE English Paper 1 reading passages and question-answer books with live A4 previews and teacher answer keys.",
+          "Create authentic Mock Exam English Paper 1 reading passages and question-answer books with live A4 previews and teacher answer keys.",
       },
-      { property: "og:title", content: "DSE Paper Studio — HKDSE English Paper 1" },
+      { property: "og:title", content: "Exam Paper Studio – Mock Exam English Paper 1" },
       {
         property: "og:description",
         content:
-          "A focused workspace for creating, editing and printing authentic HKDSE reading papers.",
+          "A focused workspace for creating, editing and printing authentic Mock Exam reading papers.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -186,7 +186,7 @@ function Index() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "dse-paper.json";
+    link.download = "exam-paper.json";
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -244,7 +244,7 @@ function Index() {
             <Layers2 size={23} strokeWidth={1.7} />
           </div>
           <div>
-            <div className="brand-title">DSE Paper Studio</div>
+            <div className="brand-title">Exam Paper Studio</div>
             <div className="brand-caption">ENGLISH LANGUAGE · PAPER 1</div>
           </div>
         </div>
