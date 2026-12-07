@@ -1256,7 +1256,7 @@ export function Editor({
               );
             })}
       </div>
-      <div className="editor-bottom">
+<div className="editor-bottom">
         {reading ? (
           <Button
             variant="outline"
@@ -1288,19 +1288,6 @@ export function Editor({
               Add question block
               <ChevronDown />
             </Button>
-          </div>
-        )}
-        {!reading && (
-          <div className="quick-add">
-            {addOrder.map((type) => {
-              const Icon = blockIcons[type];
-              return (
-                <Button variant="outline" size="sm" key={type} onClick={() => add(type)}>
-                  <Plus size={12} />
-                  {addLabels[type]}
-                </Button>
-              );
-            })}
           </div>
         )}
         <div className="editor-bottom-note">
