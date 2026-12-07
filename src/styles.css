@@ -633,14 +633,14 @@
   font-family: Arial, Helvetica, sans-serif;
 }
 .head-left {
-  font-weight: 500; /* 唔好用粗晒嘅 bold，改返中等粗幼更似官方 */
+  font-weight: bold;
   font-size: 16px;
-  line-height: 1.48;
-  letter-spacing: -0.01em;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
 }
 .head-left .head-year {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: bold;
 }
 .head-center {
   display: flex;
@@ -651,23 +651,23 @@
   display: none;
 }
 .part-box {
-  border: 1.2px solid var(--paper-ink);
-  width: 136px; /* 略為加闊少少，更貼近官方橫向比例 */
-  padding: 8px 10px 9px;
+  border: 1.5px solid var(--paper-ink);
+  width: 112px;
+  padding: 6px 8px 7px;
   text-align: center;
 }
 .part-box strong {
   display: block;
-  font-size: 56px;
-  font-weight: 600;
+  font-size: 58px;
+  font-weight: bold;
   line-height: 1.02;
 }
 .part-box span {
   display: block;
-  margin-top: 6px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: bold;
+  letter-spacing: 0.3px;
 }
 .frame-box {
   border: 1px solid var(--paper-ink);
