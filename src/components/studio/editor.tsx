@@ -129,6 +129,7 @@ export function Editor({
   const safeIndex = Math.min(activeIndex, Math.max(0, parts.length - 1));
   const activePart = parts[safeIndex];
   const currentPartLabel = activePart?.label || settings.partLabel || "A";
+  const endOfPaperChecked = Boolean(settings.showEndOfPaper);
 
   const applyPartLabel = (index: number, nextLabel: string) => {
     if (onRenamePart) {
@@ -438,7 +439,24 @@ export function Editor({
                 />
               </Field>
               {!reading && (
-                <Field label="End label">
+                <Field
+                  label={
+                    <span className="instruction-label">
+                      <span>End label</span>
+                      <label className="marks-option">
+                        <input
+                          type="checkbox"
+                          aria-label="Show END OF PAPER"
+                          checked={endOfPaperChecked}
+                          onChange={(e) =>
+                            setSettings({ ...settings, showEndOfPaper: e.target.checked })
+                          }
+                        />
+                        END OF PAPER
+                      </label>
+                    </span>
+                  }
+                >
                   <Input
                     value={settings.endLabel}
                     onChange={(e) => setSettings({ ...settings, endLabel: e.target.value })}
