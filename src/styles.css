@@ -626,9 +626,9 @@
   margin-right: -105px;
 }
 .page-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
   margin-bottom: 18px;
   font-family: Arial, Helvetica, sans-serif;
 }
@@ -644,11 +644,11 @@
 }
 .head-center {
   display: flex;
-  justify-content: flex-end;
-  margin-left: auto;
+  justify-content: center;
+  margin-left: 0;
 }
 .head-right {
-  display: none;
+  display: block;
 }
 .part-box {
   border: 1.5px solid var(--paper-ink);
