@@ -807,204 +807,262 @@ export function Editor({
                           </Button>
                         </>
                       )}
-                      {block.type === "proof" && (
-                        <>
-                          <div className="field">
-                            <span>Proofreading rows</span>
-                          </div>
-                          <p className="text-[11px] text-muted-foreground">
-                            Tip: Enter a line containing one mistake and its correction. Tick “ex.” for a worked sample row (0 marks).
-                          </p>
-                          {block.proofRows.map((row, i) => (
-                            <div className="table-row-editor" key={row.id}>
-                              <Input
-                                aria-label={`Summary ${i + 1}`}
-                                placeholder="Line with one error..."
-                                value={row.summary}
-                                onChange={(e) =>
+                      {block.type === "proof" &&
+                        (() => {
+                          const [h0, h1, h2] = block.proofHead ?? ["Summary", "", "Correction"];
+                          const setProofHead = (idx: 0 | 1 | 2, val: string) => {
+                            const next: [string, string, string] = [h0, h1, h2];
+                            next[idx] = val;
+                            update(block.id, { proofHead: next });
+                          };
+                          return (
+                            <>
+                              <div className="field">
+                                <span>Table headings</span>
+                                <div className="tablerow-editor">
+                                  <Input
+                                    placeholder="Summary"
+                                    value={h0}
+                                    onChange={(e) => setProofHead(0, e.target.value)}
+                                  />
+                                  <Input
+                                    placeholder="(blank)"
+                                    value={h1}
+                                    onChange={(e) => setProofHead(1, e.target.value)}
+                                  />
+                                  <Input
+                                    placeholder="Correction"
+                                    value={h2}
+                                    onChange={(e) => setProofHead(2, e.target.value)}
+                                  />
+                                </div>
+                              </div>
+                              <div className="field">
+                                <span>Proofreading rows</span>
+                              </div>
+                              <p className="text-[11px] text-muted-foreground">
+                                Tip: Enter a line containing one mistake and its correction. Tick “ex.” for a worked sample row (0 marks).
+                              </p>
+                              {block.proofRows.map((row, i) => (
+                                <div className="table-row-editor" key={row.id}>
+                                  <Input
+                                    aria-label={`Summary ${i + 1}`}
+                                    placeholder="Line with one error..."
+                                    value={row.summary}
+                                    onChange={(e) =>
+                                      update(block.id, {
+                                        proofRows: block.proofRows.map((r) =>
+                                          r.id === row.id ? { ...r, summary: e.target.value } : r,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  <Input
+                                    className="answer-field"
+                                    aria-label={`Correction ${i + 1}`}
+                                    placeholder="Correct word"
+                                    value={row.answer}
+                                    onChange={(e) =>
+                                      update(block.id, {
+                                        proofRows: block.proofRows.map((r) =>
+                                          r.id === row.id ? { ...r, answer: e.target.value } : r,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  <label
+                                    className="example-toggle"
+                                    title="Mark as example row (shown with answer, excluded from marks)"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={row.example}
+                                      onChange={(e) =>
+                                        update(block.id, {
+                                          proofRows: block.proofRows.map((r) =>
+                                            r.id === row.id ? { ...r, example: e.target.checked } : r,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                    ex.
+                                  </label>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-6"
+                                    title="Delete row"
+                                    onClick={() =>
+                                      update(block.id, {
+                                        proofRows: block.proofRows.filter((r) => r.id !== row.id),
+                                      })
+                                    }
+                                  >
+                                    <Trash2 size={12} />
+                                  </Button>
+                                </div>
+                              ))}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
                                   update(block.id, {
-                                    proofRows: block.proofRows.map((r) =>
-                                      r.id === row.id ? { ...r, summary: e.target.value } : r,
-                                    ),
+                                    proofRows: [
+                                      ...block.proofRows,
+                                      {
+                                        id: crypto.randomUUID(),
+                                        summary: "",
+                                        correction: "",
+                                        answer: "",
+                                        example: false,
+                                      },
+                                    ],
                                   })
                                 }
-                              />
-                              <Input
-                                className="answer-field"
-                                aria-label={`Correction ${i + 1}`}
-                                placeholder="Correct word"
-                                value={row.answer}
-                                onChange={(e) =>
-                                  update(block.id, {
-                                    proofRows: block.proofRows.map((r) =>
-                                      r.id === row.id ? { ...r, answer: e.target.value } : r,
-                                    ),
-                                  })
-                                }
-                              />
-                              <label
-                                className="example-toggle"
-                                title="Mark as example row (shown with answer, excluded from marks)"
                               >
-                                <input
-                                  type="checkbox"
-                                  checked={row.example}
+                                <Plus />
+                                Add row
+                              </Button>
+                            </>
+                          );
+                        })()}
+                      {block.type === "matching" &&
+                        (() => {
+                          const [m0, m1, m2] = block.matchingHead ?? ["", "", "Answer"];
+                          const setMatchingHead = (idx: 0 | 1 | 2, val: string) => {
+                            const next: [string, string, string] = [m0, m1, m2];
+                            next[idx] = val;
+                            update(block.id, { matchingHead: next });
+                          };
+                          return (
+                            <>
+                              <div className="field">
+                                <span>Table headings</span>
+                                <div className="tablerow-editor">
+                                  <Input
+                                    placeholder="(blank)"
+                                    value={m0}
+                                    onChange={(e) => setMatchingHead(0, e.target.value)}
+                                  />
+                                  <Input
+                                    placeholder="(blank)"
+                                    value={m1}
+                                    onChange={(e) => setMatchingHead(1, e.target.value)}
+                                  />
+                                  <Input
+                                    placeholder="Answer"
+                                    value={m2}
+                                    onChange={(e) => setMatchingHead(2, e.target.value)}
+                                  />
+                                </div>
+                              </div>
+                              <div className="field">
+                                <span>Items & answers</span>
+                              </div>
+                              {block.matchingPairs.map((pair, i) => (
+                                <div className="table-row-editor" key={pair.id}>
+                                  <Input
+                                    aria-label={`Item ${i + 1}`}
+                                    placeholder="Person or item..."
+                                    value={pair.item}
+                                    onChange={(e) =>
+                                      update(block.id, {
+                                        matchingPairs: block.matchingPairs.map((p) =>
+                                          p.id === pair.id ? { ...p, item: e.target.value } : p,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  <Input
+                                    className="answer-field"
+                                    aria-label={`Answer to item ${i + 1}`}
+                                    placeholder="A–G"
+                                    maxLength={1}
+                                    value={pair.answer}
+                                    onChange={(e) =>
+                                      update(block.id, {
+                                        matchingPairs: block.matchingPairs.map((p) =>
+                                          p.id === pair.id
+                                            ? { ...p, answer: e.target.value.toUpperCase() }
+                                            : p,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  <label
+                                    className="example-toggle"
+                                    title="Mark as example row (shown with answer, excluded from marks)"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={pair.example}
+                                      onChange={(e) =>
+                                        update(block.id, {
+                                          matchingPairs: block.matchingPairs.map((p) =>
+                                            p.id === pair.id ? { ...p, example: e.target.checked } : p,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                    ex.
+                                  </label>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-6"
+                                    title="Delete row"
+                                    onClick={() =>
+                                      update(block.id, {
+                                        matchingPairs: block.matchingPairs.filter(
+                                          (p) => p.id !== pair.id,
+                                        ),
+                                      })
+                                    }
+                                  >
+                                    <Trash2 size={12} />
+                                  </Button>
+                                </div>
+                              ))}
+                              <div className="flex items-center justify-between">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    update(block.id, {
+                                      matchingPairs: [
+                                        ...block.matchingPairs,
+                                        {
+                                          id: crypto.randomUUID(),
+                                          item: "",
+                                          answer: "",
+                                          example: false,
+                                        },
+                                      ],
+                                    })
+                                  }
+                                >
+                                  <Plus />
+                                  Add item
+                                </Button>
+                                <span className="text-[10px] text-muted-foreground">
+                                  Letters A–{matchLetters[Math.max(0, block.matchingChoices.length - 1)]}
+                                </span>
+                              </div>
+                              <Field label="Comment choices (one per line, A–G)">
+                                <Textarea
+                                  rows={5}
+                                  placeholder="Write one choice per line (up to 7 lines, automatically labelled A–G)..."
+                                  value={block.matchingChoices.join("\n")}
                                   onChange={(e) =>
                                     update(block.id, {
-                                      proofRows: block.proofRows.map((r) =>
-                                        r.id === row.id ? { ...r, example: e.target.checked } : r,
-                                      ),
+                                      matchingChoices: e.target.value.split("\n").slice(0, 7),
                                     })
                                   }
                                 />
-                                ex.
-                              </label>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-6"
-                                title="Delete row"
-                                onClick={() =>
-                                  update(block.id, {
-                                    proofRows: block.proofRows.filter((r) => r.id !== row.id),
-                                  })
-                                }
-                              >
-                                <Trash2 size={12} />
-                              </Button>
-                            </div>
-                          ))}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              update(block.id, {
-                                proofRows: [
-                                  ...block.proofRows,
-                                  {
-                                    id: crypto.randomUUID(),
-                                    summary: "",
-                                    correction: "",
-                                    answer: "",
-                                    example: false,
-                                  },
-                                ],
-                              })
-                            }
-                          >
-                            <Plus />
-                            Add row
-                          </Button>
-                        </>
-                      )}
-                      {block.type === "matching" && (
-                        <>
-                          <div className="field">
-                            <span>Items & answers</span>
-                          </div>
-                          {block.matchingPairs.map((pair, i) => (
-                            <div className="table-row-editor" key={pair.id}>
-                              <Input
-                                aria-label={`Item ${i + 1}`}
-                                placeholder="Person or item..."
-                                value={pair.item}
-                                onChange={(e) =>
-                                  update(block.id, {
-                                    matchingPairs: block.matchingPairs.map((p) =>
-                                      p.id === pair.id ? { ...p, item: e.target.value } : p,
-                                    ),
-                                  })
-                                }
-                              />
-                              <Input
-                                className="answer-field"
-                                aria-label={`Answer to item ${i + 1}`}
-                                placeholder="A–G"
-                                maxLength={1}
-                                value={pair.answer}
-                                onChange={(e) =>
-                                  update(block.id, {
-                                    matchingPairs: block.matchingPairs.map((p) =>
-                                      p.id === pair.id
-                                        ? { ...p, answer: e.target.value.toUpperCase() }
-                                        : p,
-                                    ),
-                                  })
-                                }
-                              />
-                              <label
-                                className="example-toggle"
-                                title="Mark as example row (shown with answer, excluded from marks)"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={pair.example}
-                                  onChange={(e) =>
-                                    update(block.id, {
-                                      matchingPairs: block.matchingPairs.map((p) =>
-                                        p.id === pair.id ? { ...p, example: e.target.checked } : p,
-                                      ),
-                                    })
-                                  }
-                                />
-                                ex.
-                              </label>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-6"
-                                title="Delete row"
-                                onClick={() =>
-                                  update(block.id, {
-                                    matchingPairs: block.matchingPairs.filter(
-                                      (p) => p.id !== pair.id,
-                                    ),
-                                  })
-                                }
-                              >
-                                <Trash2 size={12} />
-                              </Button>
-                            </div>
-                          ))}
-                          <div className="flex items-center justify-between">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                update(block.id, {
-                                  matchingPairs: [
-                                    ...block.matchingPairs,
-                                    {
-                                      id: crypto.randomUUID(),
-                                      item: "",
-                                      answer: "",
-                                      example: false,
-                                    },
-                                  ],
-                                })
-                              }
-                            >
-                              <Plus />
-                              Add item
-                            </Button>
-                            <span className="text-[10px] text-muted-foreground">
-                              Letters A–{matchLetters[Math.max(0, block.matchingChoices.length - 1)]}
-                            </span>
-                          </div>
-                          <Field label="Comment choices (one per line, A–G)">
-                            <Textarea
-                              rows={5}
-                              placeholder="Write one choice per line (up to 7 lines, automatically labelled A–G)..."
-                              value={block.matchingChoices.join("\n")}
-                              onChange={(e) =>
-                                update(block.id, {
-                                  matchingChoices: e.target.value.split("\n").slice(0, 7),
-                                })
-                              }
-                            />
-                          </Field>
-                        </>
-                      )}
+                              </Field>
+                            </>
+                          );
+                        })()}
                       {block.type === "table" &&
                         (() => {
                           const colCount = Math.max(
