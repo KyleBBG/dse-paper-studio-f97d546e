@@ -6,7 +6,25 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { ChevronLeft as AlignLeft, ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Copy, GripVertical, ListChecks, ListPlus, Minus, Pencil, Plus, Settings2, SquarePen, Table2, TextCursorInput, Trash2 } from "lucide-react";
+import {
+  ChevronLeft as AlignLeft,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  GripVertical,
+  ListChecks,
+  ListPlus,
+  Minus,
+  Plus,
+  Settings2,
+  SquarePen,
+  Table2,
+  TextCursorInput,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +58,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
     </div>
   );
 }
+
 const blockIcons: Record<BlockType, typeof AlignLeft> = {
   section: AlignLeft,
   short: AlignLeft,
@@ -50,6 +69,7 @@ const blockIcons: Record<BlockType, typeof AlignLeft> = {
   matching: ListPlus,
   table: Table2,
 };
+
 const addOrder: BlockType[] = [
   "short",
   "mc",
@@ -60,6 +80,7 @@ const addOrder: BlockType[] = [
   "table",
   "section",
 ];
+
 export function Editor({
   blocks,
   setBlocks,
@@ -73,6 +94,7 @@ export function Editor({
   setActiveIndex,
   addPart,
   removePart,
+  onRenamePart,
 }: {
   blocks: Block[];
   setBlocks: (b: Block[]) => void;
@@ -86,13 +108,31 @@ export function Editor({
   setActiveIndex: (i: number) => void;
   addPart: () => void;
   removePart: (index: number) => void;
+  onRenamePart?: (index: number, label: string) => void;
 }) {
   const [details, setDetails] = useState(true);
   const [open, setOpen] = useState("q1");
   const [menu, setMenu] = useState(false);
   const [editingLabel, setEditingLabel] = useState(false);
+
+  const safeIndex = Math.min(activeIndex, Math.max(0, parts.length - 1));
+  const activePart = parts[safeIndex];
+  const currentPartLabel = activePart?.label || settings.partLabel || "A";
+
+  const applyPartLabel = (index: number, nextLabel: string) => {
+    if (onRenamePart) {
+      onRenamePart(index, nextLabel);
+    } else if (parts[index]) {
+      parts[index] = { ...parts[index]!, label: nextLabel };
+    }
+    if (index === safeIndex) {
+      setSettings({ ...settings, partLabel: nextLabel });
+    }
+  };
+
   const update = (id: string, patch: Partial<Block>) =>
     setBlocks(blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+
   const reorder = (index: number, direction: number) => {
     const next = [...blocks];
     const current = next[index];
@@ -102,6 +142,7 @@ export function Editor({
     next[index + direction] = current;
     setBlocks(next);
   };
+
   const moveText = (index: number, direction: number) => {
     const next = [...texts];
     const current = next[index];
@@ -111,12 +152,14 @@ export function Editor({
     next[index + direction] = current;
     setTexts(next);
   };
+
   const add = (type: BlockType) => {
     const block = createBlock(type);
     setBlocks([...blocks, block]);
     setOpen(block.id);
     setMenu(false);
   };
+
   const duplicate = (index: number) => {
     const copy = duplicateBlock(blocks[index]!);
     const next = [...blocks];
@@ -124,9 +167,12 @@ export function Editor({
     setBlocks(next);
     setOpen(copy.id);
   };
+
   const changeText = (id: string, patch: Partial<ReadingText>) =>
     setTexts(texts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+
   const questionCount = blocks.filter((b) => b.type !== "section").length;
+
   return (
     <aside className="editor-panel">
       <div className="editor-heading">
@@ -139,7 +185,7 @@ export function Editor({
           {reading
             ? `${texts.length} ${texts.length === 1 ? "text" : "texts"}`
             : `${questionCount} questions`}
-          <span className="mx-2">·</span>Part {settings.part}
+          <span className="mx-2">·</span>Part {currentPartLabel}
           {!reading && (
             <>
               <span className="mx-2">·</span>
@@ -151,7 +197,7 @@ export function Editor({
       <div className="editor-scroll">
         <div className="part-tabs" role="tablist" aria-label="Paper parts">
           {parts.map((part, i) => {
-            const active = i === Math.min(activeIndex, parts.length - 1);
+            const active = i === safeIndex;
             return (
               <Button
                 key={part.id}
@@ -168,13 +214,11 @@ export function Editor({
                   <input
                     className="part-label-input"
                     aria-label="Part label"
-                    maxLength={3}
+                    maxLength={6}
                     value={part.label}
                     autoFocus
                     onClick={(e) => e.stopPropagation()}
-                    onChange={(e) =>
-                      setSettings({ ...settings, partLabel: e.target.value })
-                    }
+                    onChange={(e) => applyPartLabel(i, e.target.value)}
                     onBlur={() => setEditingLabel(false)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") setEditingLabel(false);
@@ -242,9 +286,9 @@ export function Editor({
               </Field>
               <Field label="Part badge">
                 <Input
-                  value={settings.partLabel}
-                  maxLength={3}
-                  onChange={(e) => setSettings({ ...settings, partLabel: e.target.value })}
+                  value={activePart?.label ?? settings.partLabel}
+                  maxLength={6}
+                  onChange={(e) => applyPartLabel(safeIndex, e.target.value)}
                 />
               </Field>
             </div>
@@ -335,7 +379,11 @@ export function Editor({
               <Input
                 value={settings.code}
                 onChange={(e) =>
-                  setSettings({ ...settings, code: e.target.value, footerPrefix: `${e.target.value}-` })
+                  setSettings({
+                    ...settings,
+                    code: e.target.value,
+                    footerPrefix: `${e.target.value}-`,
+                  })
                 }
               />
             </Field>
@@ -905,10 +953,13 @@ export function Editor({
                                   ...block.tableRows,
                                   {
                                     id: crypto.randomUUID(),
-                                    cells: (block.tableRows[0]?.cells ?? block.tableHead.map(() => ({
-                                      id: crypto.randomUUID(),
-                                      text: "",
-                                    }))).map((c) => ({ id: crypto.randomUUID(), text: "" })),
+                                    cells: (
+                                      block.tableRows[0]?.cells ??
+                                      block.tableHead.map(() => ({
+                                        id: crypto.randomUUID(),
+                                        text: "",
+                                      }))
+                                    ).map((c) => ({ id: crypto.randomUUID(), text: "" })),
                                   },
                                 ],
                               })
@@ -990,6 +1041,7 @@ export function Editor({
     </aside>
   );
 }
+
 function parseAnswers(text: string) {
   return (text.match(/\[[^\]]+\]/g) ?? []).length;
 }
