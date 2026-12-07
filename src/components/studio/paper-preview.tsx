@@ -165,7 +165,7 @@ export function Question({
       {block.type === "matching" &&
         (() => {
           const [leftHead, middleHead, answerHead] = block.matchingHead ?? [
-            "",
+            "Person / Group",
             "",
             "Answer",
           ];
