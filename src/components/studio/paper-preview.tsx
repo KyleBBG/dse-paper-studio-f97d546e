@@ -406,8 +406,11 @@ export function PaperPreview({
                       />
                     ) : null;
                   })}
-                  {pageIndex === pages.length - 1 && (
-                    <div className="end-part">{settings.endLabel}</div>
+                 {pageIndex === pages.length - 1 && (
+                    <div className="end-part">
+                      <div>{settings.endLabel}</div>
+                      <div className="end-paper">END OF PAPER</div>
+                    </div>
                   )}
                 </div>
                 <div className="bottom-warning">{settings.marginWarning}</div>
