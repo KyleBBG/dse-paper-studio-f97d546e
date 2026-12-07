@@ -1005,90 +1005,183 @@ export function Editor({
                           </Field>
                         </>
                       )}
-                      {block.type === "table" && (
-                        <>
-                          <Field label="Column headers (comma separated)">
-                            <Input
-                              placeholder="e.g. Group, Action, Reason"
-                              value={block.tableHead.join(", ")}
-                              onChange={(e) =>
-                                update(block.id, {
-                                  tableHead: e.target.value
-                                    .split(",")
-                                    .map((h) => h.trim())
-                                    .filter(Boolean),
-                                })
-                              }
-                            />
-                          </Field>
-                          <div className="field">
-                            <span>Rows — type [answer] for numbered blanks</span>
-                          </div>
-                          {block.tableRows.map((row, i) => (
-                            <div className="tablerow-editor" key={row.id}>
-                              {row.cells.map((cell, j) => (
-                                <Input
-                                  key={cell.id}
-                                  placeholder="Text or [answer]"
-                                  aria-label={`Row ${i + 1} column ${j + 1}`}
-                                  value={cell.text}
-                                  onChange={(e) =>
-                                    update(block.id, {
-                                      tableRows: block.tableRows.map((r) =>
-                                        r.id === row.id
-                                          ? {
-                                              ...r,
-                                              cells: r.cells.map((c) =>
-                                                c.id === cell.id ? { ...c, text: e.target.value } : c,
-                                              ),
-                                            }
-                                          : r,
-                                      ),
-                                    })
-                                  }
-                                />
-                              ))}
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-6"
-                                title="Delete row"
-                                onClick={() =>
-                                  update(block.id, {
-                                    tableRows: block.tableRows.filter((r) => r.id !== row.id),
-                                  })
+                      {block.type === "table" &&
+                        (() => {
+                          const colCount = Math.max(
+                            1,
+                            block.tableHead.length || block.tableRows[0]?.cells.length || 2,
+                          );
+                          const setColumnCount = (nextCount: number) => {
+                            const target = Math.min(6, Math.max(1, nextCount));
+                            const currentHead =
+                              block.tableHead.length > 0
+                                ? [...block.tableHead]
+                                : Array.from({ length: colCount }, (_, idx) => `Column ${idx + 1}`);
+                            const nextHead =
+                              target > currentHead.length
+                                ? [
+                                    ...currentHead,
+                                    ...Array.from(
+                                      { length: target - currentHead.length },
+                                      (_, idx) => `Column ${currentHead.length + idx + 1}`,
+                                    ),
+                                  ]
+                                : currentHead.slice(0, target);
+
+                            const nextRows = block.tableRows.map((row) => {
+                              const cells = [...row.cells];
+                              if (target > cells.length) {
+                                for (let c = cells.length; c < target; c++) {
+                                  cells.push({ id: crypto.randomUUID(), text: "" });
                                 }
-                              >
-                                <Trash2 size={12} />
-                              </Button>
-                            </div>
-                          ))}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              update(block.id, {
-                                tableRows: [
-                                  ...block.tableRows,
-                                  {
+                                return { ...row, cells };
+                              }
+                              if (target < cells.length) {
+                                return { ...row, cells: cells.slice(0, target) };
+                              }
+                              return row;
+                            });
+
+                            update(block.id, {
+                              tableHead: nextHead,
+                              tableRows: nextRows,
+                            });
+                          };
+
+                          const addTableRow = () => {
+                            update(block.id, {
+                              tableRows: [
+                                ...block.tableRows,
+                                {
+                                  id: crypto.randomUUID(),
+                                  cells: Array.from({ length: colCount }, () => ({
                                     id: crypto.randomUUID(),
-                                    cells: (
-                                      block.tableRows[0]?.cells ??
-                                      block.tableHead.map(() => ({
-                                        id: crypto.randomUUID(),
-                                        text: "",
-                                      }))
-                                    ).map((c) => ({ id: crypto.randomUUID(), text: "" })),
-                                  },
-                                ],
-                              })
-                            }
-                          >
-                            <Plus />
-                            Add row
-                          </Button>
-                        </>
-                      )}
+                                    text: "",
+                                  })),
+                                },
+                              ],
+                            });
+                          };
+
+                          return (
+                            <>
+                              <div className="field-row">
+                                <Field label="Columns">
+                                  <div className="stepper">
+                                    <Button
+                                      variant="ghost"
+                                      title="Fewer columns"
+                                      aria-label="Fewer columns"
+                                      disabled={colCount <= 1}
+                                      onClick={() => setColumnCount(colCount - 1)}
+                                    >
+                                      <Minus size={12} />
+                                    </Button>
+                                    <span>{colCount}</span>
+                                    <Button
+                                      variant="ghost"
+                                      title="More columns"
+                                      aria-label="More columns"
+                                      disabled={colCount >= 6}
+                                      onClick={() => setColumnCount(colCount + 1)}
+                                    >
+                                      <Plus size={12} />
+                                    </Button>
+                                  </div>
+                                </Field>
+                                <Field label="Rows">
+                                  <div className="stepper">
+                                    <Button
+                                      variant="ghost"
+                                      title="Fewer rows"
+                                      aria-label="Fewer rows"
+                                      disabled={block.tableRows.length <= 1}
+                                      onClick={() =>
+                                        update(block.id, {
+                                          tableRows: block.tableRows.slice(0, -1),
+                                        })
+                                      }
+                                    >
+                                      <Minus size={12} />
+                                    </Button>
+                                    <span>{block.tableRows.length}</span>
+                                    <Button
+                                      variant="ghost"
+                                      title="More rows"
+                                      aria-label="More rows"
+                                      onClick={addTableRow}
+                                    >
+                                      <Plus size={12} />
+                                    </Button>
+                                  </div>
+                                </Field>
+                              </div>
+                              <Field label="Column headers (comma separated)">
+                                <Input
+                                  placeholder="e.g. Group, Action, Reason"
+                                  value={block.tableHead.join(", ")}
+                                  onChange={(e) => {
+                                    const headers = e.target.value
+                                      .split(",")
+                                      .map((h) => h.trim())
+                                      .filter(Boolean);
+                                    update(block.id, {
+                                      tableHead: headers,
+                                    });
+                                  }}
+                                />
+                              </Field>
+                              <div className="field">
+                                <span>Rows — type [answer] for numbered blanks</span>
+                              </div>
+                              {block.tableRows.map((row, i) => (
+                                <div className="tablerow-editor" key={row.id}>
+                                  {row.cells.map((cell, j) => (
+                                    <Input
+                                      key={cell.id}
+                                      placeholder="Text or [answer]"
+                                      aria-label={`Row ${i + 1} column ${j + 1}`}
+                                      value={cell.text}
+                                      onChange={(e) =>
+                                        update(block.id, {
+                                          tableRows: block.tableRows.map((r) =>
+                                            r.id === row.id
+                                              ? {
+                                                  ...r,
+                                                  cells: r.cells.map((c) =>
+                                                    c.id === cell.id
+                                                      ? { ...c, text: e.target.value }
+                                                      : c,
+                                                  ),
+                                                }
+                                              : r,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                  ))}
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-6"
+                                    title="Delete row"
+                                    onClick={() =>
+                                      update(block.id, {
+                                        tableRows: block.tableRows.filter((r) => r.id !== row.id),
+                                      })
+                                    }
+                                  >
+                                    <Trash2 size={12} />
+                                  </Button>
+                                </div>
+                              ))}
+                              <Button size="sm" variant="outline" onClick={addTableRow}>
+                                <Plus />
+                                Add row
+                              </Button>
+                            </>
+                          );
+                        })()}
                       {block.type === "cloze" && (
                         <div className="flex items-center gap-2 text-xs text-primary">
                           <TextCursorInput size={13} />
