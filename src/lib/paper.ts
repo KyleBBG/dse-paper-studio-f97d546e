@@ -366,7 +366,7 @@ export function normalizeParts(
 }
 export function defaultSettings(): PaperSettings {
   return {
-    title: "Mock Exam 2026",
+    title: "MOCK EXAM 2026",
     language: "ENGLISH LANGUAGE",
     paperLine: "PAPER 1 PART A",
     bookLine: "QUESTION-ANSWER BOOK",
