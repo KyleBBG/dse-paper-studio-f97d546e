@@ -81,12 +81,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DSE Paper Studio" },
-      { name: "description", content: "An English Paper 1 workspace for Hong Kong DSE teachers." },
-      { property: "og:title", content: "DSE Paper Studio" },
+      { title: "Exam Paper Studio" },
+      { name: "description", content: "An English Paper 1 workspace for Hong Kong teachers." },
+      { property: "og:title", content: "Exam Paper Studio" },
       {
         property: "og:description",
-        content: "Create authentic HKDSE English reading exam papers.",
+        content: "Create authentic Mock Exam English reading exam papers.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
