@@ -164,6 +164,7 @@ function Index() {
   };
   const resetPaper = () => {
     const fresh = defaultSettings();
+    fresh.showEndOfPaper = false;
     setParts([
       {
         id: "part-a",
