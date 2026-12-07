@@ -172,44 +172,46 @@ export function Question({
           </div>
         </div>
       )}
-      {block.type === "table" && (
-        <table className="completion-table">
-          {block.tableHead.length > 0 && (
-            <thead>
-              <tr>
-                {block.tableHead.map((head, i) => (
-                  <th key={i}>{head}</th>
-                ))}
-              </tr>
-            </thead>
-          )}
-          <tbody>
-            {block.tableRows.map((row) => (
-              <tr key={row.id}>
-                {row.cells.map((cell) => (
-                  <td key={cell.id}>
-                    {parseTable(cell.text).map((part, i) =>
-                      part.answer ? (
-                        <span className="cloze-blank" key={i}>
-                          ({roman(part.number)}){" "}
-                          <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
-                            {teacher ? part.text : "\u00a0"}
+     {block.type === "table" && (() => {
+        let blankIndex = 0;
+        return (
+          <table className="completion-table">
+            {block.tableHead.length > 0 && (
+              <thead>
+                <tr>
+                  {block.tableHead.map((head, i) => (
+                    <th key={i}>{head}</th>
+                  ))}
+                </tr>
+              </thead>
+            )}
+            <tbody>
+              {block.tableRows.map((row) => (
+                <tr key={row.id}>
+                  {row.cells.map((cell) => (
+                    <td key={cell.id}>
+                      {parseTable(cell.text).map((part, i) => {
+                        if (!part.answer) {
+                          return <span key={i}>{part.text}</span>;
+                        }
+                        blankIndex += 1;
+                        return (
+                          <span className="cloze-blank" key={i}>
+                            ({roman(blankIndex)}){" "}
+                            <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
+                              {teacher ? part.text : "\u00a0"}
+                            </span>
                           </span>
-                        </span>
-                      ) : (
-                        <span key={i}>{part.text}</span>
-                      ),
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
+                        );
+                      })}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+      })()}
 
 function Footer({
   settings,
