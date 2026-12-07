@@ -102,15 +102,6 @@ export const addLabels: Record<BlockType, string> = {
   matching: "Matching",
   table: "Table Completion",
 };
-export interface PaperPart {
-  id: string;
-  label: string;
-  instruction: string;
-  marksText: string;
-  endLabel: string;
-  blocks: Block[];
-  texts: ReadingText[];
-}
 export const choices: Choice[] = ["A", "B", "C", "D"];
 export const truths: Truth[] = ["T", "F", "NG"];
 export const matchLetters = ["A", "B", "C", "D", "E", "F", "G"];
@@ -333,14 +324,18 @@ function relabelPartDefaults(value: string, previousLabel: string, nextLabel: st
     .replace(new RegExp(`-(?:${previous}|A)(?=-|$)`, "gi"), `-${nextLabel}`);
 }
 
-export function createPart(label: string, settings: PaperSettings = defaultSettings()): PaperPart {
+export function createPart(
+  label: string,
+  settings: PaperSettings = defaultSettings(),
+  startQuestionNum = 1,
+): PaperPart {
   const section = createBlock("section");
   section.text = "Text 1";
   return {
     id: crypto.randomUUID(),
     label,
     subtitle: "COMPULSORY",
-    instruction: readingInstructionText(1, 1, 0, label),
+    instruction: readingInstructionText(1, startQuestionNum, 0, label),
     autoInstruction: true,
     paperLine: relabelPartDefaults(settings.paperLine, settings.partLabel, label),
     footerPrefix: relabelPartDefaults(settings.footerPrefix, settings.partLabel, label),
