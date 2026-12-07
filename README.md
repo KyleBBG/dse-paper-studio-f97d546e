@@ -1,4 +1,4 @@
-# Dse Paper Studio
+# Exam Paper Studio
 
 Implement exactly the screenshot and nothing else
 
