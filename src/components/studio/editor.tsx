@@ -928,7 +928,7 @@ export function Editor({
                         })()}
                       {block.type === "matching" &&
                         (() => {
-                          const [m0, m1, m2] = block.matchingHead ?? ["", "", "Answer"];
+                          const [m0, m1, m2] = block.matchingHead ?? ["Person / Group", "", "Answer"];
                           const setMatchingHead = (idx: 0 | 1 | 2, val: string) => {
                             const next: [string, string, string] = [m0, m1, m2];
                             next[idx] = val;
@@ -940,7 +940,7 @@ export function Editor({
                                 <span>Table headings</span>
                                 <div className="tablerow-editor">
                                   <Input
-                                    placeholder="(blank)"
+                                    placeholder="Person / Group"
                                     value={m0}
                                     onChange={(e) => setMatchingHead(0, e.target.value)}
                                   />
