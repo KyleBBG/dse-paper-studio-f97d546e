@@ -200,7 +200,7 @@ export function createBlock(type: BlockType): Block {
       { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: false },
       { id: crypto.randomUUID(), summary: "", correction: "", answer: "", example: false },
     ],
-    matchingHead: ["", "", "Answer"],
+    matchingHead: ["Person / Group", "", "Answer"],
     matchingPairs: [
       { id: crypto.randomUUID(), item: "Mrs Chan", answer: "B", example: true },
       { id: crypto.randomUUID(), item: "", answer: "", example: false },
@@ -352,7 +352,7 @@ export const initialBlocks: Block[] = [
     type: "matching",
     text: "Match each person (i–ii) with the comment (A–D) that best describes their view.",
     marks: 2,
-    matchingHead: ["", "", "Answer"],
+    matchingHead: ["Person / Group", "", "Answer"],
     matchingPairs: [
       { id: "mp1", item: "Mrs Chan", answer: "B", example: true },
       { id: "mp2", item: "Young chefs", answer: "A", example: false },
