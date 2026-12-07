@@ -309,6 +309,78 @@ export const initialBlocks: Block[] = [
     text: "Complete the summary below using words from the text.\nHong Kong’s wet markets are more than places to buy food. They are an important part of the city’s [heritage]. Stallholders build strong [relationships] with their customers, passing on knowledge from one [generation] to the next.",
     marks: 3,
   },
+  {
+    ...base,
+    id: "q5",
+    type: "proof",
+    text: "Each line below contains one mistake. Correct the mistake without changing the meaning of the text.",
+    marks: 2,
+    proofRows: [
+      {
+        id: "pr1",
+        summary: "Mrs Chan have sold vegetables for thirty years.",
+        correction: "",
+        answer: "has",
+        example: true,
+      },
+      {
+        id: "pr2",
+        summary: "Fewer young people has the chance to learn it.",
+        correction: "",
+        answer: "have",
+        example: false,
+      },
+      {
+        id: "pr3",
+        summary: "Community groups organises tours to share stories.",
+        correction: "",
+        answer: "organise",
+        example: false,
+      },
+    ],
+  },
+  {
+    ...base,
+    id: "q6",
+    type: "matching",
+    text: "Match each person (i–ii) with the comment (A–D) that best describes their view.",
+    marks: 2,
+    matchingPairs: [
+      { id: "mp1", item: "Mrs Chan", answer: "B", example: true },
+      { id: "mp2", item: "Young chefs", answer: "A", example: false },
+      { id: "mp3", item: "Community groups", answer: "D", example: false },
+    ],
+    matchingChoices: [
+      "Wet markets are great places to find local ingredients.",
+      "Regular customers feel more like neighbours than shoppers.",
+      "Online deliveries will soon replace all physical markets.",
+      "Sharing market stories helps keep local heritage alive.",
+    ],
+  },
+  {
+    ...base,
+    id: "q7",
+    type: "table",
+    text: "Complete the table below based on paragraphs 2 and 3.",
+    marks: 2,
+    tableHead: ["Group", "Action in wet markets"],
+    tableRows: [
+      {
+        id: "tr1",
+        cells: [
+          { id: "tc1", text: "Shoppers" },
+          { id: "tc2", text: "Check if melons and [fish] are fresh" },
+        ],
+      },
+      {
+        id: "tr2",
+        cells: [
+          { id: "tc3", text: "Stallholders" },
+          { id: "tc4", text: "Set aside favourite items for [regular] customers" },
+        ],
+      },
+    ],
+  },
 ];
 export const initialTexts: ReadingText[] = [
   {
@@ -395,13 +467,14 @@ export function defaultSettings(): PaperSettings {
     part: "A",
     partLabel: "A",
     subtitle: "COMPULSORY",
-    instruction: "Read Text 1 and answer questions 1–4.",
+    instruction: "Read Text 1 and answer questions 1–7.",
     autoInstruction: true,
     code: "2026-MOCK-ENG LANG 1-A",
     autoMarks: true,
     marksText: "",
     marginWarning: "Answers written in the margins will not be marked.",
     endLabel: "END OF PART A",
+    showEndOfPaper: false,
     startPage: 1,
     footerPrefix: "2026-MOCK-ENG LANG 1-A-",
     parts: [],
