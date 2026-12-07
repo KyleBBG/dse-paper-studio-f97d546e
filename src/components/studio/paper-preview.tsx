@@ -172,46 +172,50 @@ export function Question({
           </div>
         </div>
       )}
-     {block.type === "table" && (() => {
-        let blankIndex = 0;
-        return (
-          <table className="completion-table">
-            {block.tableHead.length > 0 && (
-              <thead>
-                <tr>
-                  {block.tableHead.map((head, i) => (
-                    <th key={i}>{head}</th>
-                  ))}
-                </tr>
-              </thead>
-            )}
-            <tbody>
-              {block.tableRows.map((row) => (
-                <tr key={row.id}>
-                  {row.cells.map((cell) => (
-                    <td key={cell.id}>
-                      {parseTable(cell.text).map((part, i) => {
-                        if (!part.answer) {
-                          return <span key={i}>{part.text}</span>;
-                        }
-                        blankIndex += 1;
-                        return (
-                          <span className="cloze-blank" key={i}>
-                            ({roman(blankIndex)}){" "}
-                            <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
-                              {teacher ? part.text : "\u00a0"}
+      {block.type === "table" &&
+        (() => {
+          let blankIndex = 0;
+          return (
+            <table className="completion-table">
+              {block.tableHead.length > 0 && (
+                <thead>
+                  <tr>
+                    {block.tableHead.map((head, i) => (
+                      <th key={i}>{head}</th>
+                    ))}
+                  </tr>
+                </thead>
+              )}
+              <tbody>
+                {block.tableRows.map((row) => (
+                  <tr key={row.id}>
+                    {row.cells.map((cell) => (
+                      <td key={cell.id}>
+                        {parseTable(cell.text).map((part, i) => {
+                          if (!part.answer) {
+                            return <span key={i}>{part.text}</span>;
+                          }
+                          blankIndex += 1;
+                          return (
+                            <span className="cloze-blank" key={i}>
+                              ({roman(blankIndex)}){" "}
+                              <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
+                                {teacher ? part.text : "\u00a0"}
+                              </span>
                             </span>
-                          </span>
-                        );
-                      })}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        );
-      })()}
+                          );
+                        })}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          );
+        })()}
+    </div>
+  );
+}
 
 function Footer({
   settings,
@@ -417,7 +421,7 @@ export function PaperPreview({
                       />
                     ) : null;
                   })}
-                 {pageIndex === pages.length - 1 && (
+                  {pageIndex === pages.length - 1 && (
                     <div className="end-part">
                       <div>{settings.endLabel}</div>
                       {Boolean(showEndOfPaper) && isLastPart && (
