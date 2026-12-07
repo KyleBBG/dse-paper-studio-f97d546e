@@ -269,10 +269,19 @@ function ReadingLine({ row }: { row: ReadingRow }) {
       </div>
     );
   if (row.kind === "gap") return <div className="reading-gap" />;
+  const paraMatch = row.text.match(/^\[(\d+)\]\s*(.*)$/);
   return (
     <div className="reading-line">
       <span className="reading-line-number">{visibleLineNumber(row.line)}</span>
-      <span>{row.text}</span>
+      <span className="reading-line-text">
+        {paraMatch ? (
+          <>
+            <span className="reading-para-num">[{paraMatch[1]}]</span> {paraMatch[2]}
+          </>
+        ) : (
+          row.text
+        )}
+      </span>
     </div>
   );
 }
@@ -350,13 +359,16 @@ export function PaperPreview({
       <div className="paper-stack">
         {pages.map((indices, pageIndex) => (
           <article className="paper-page" aria-label={`Paper page ${pageIndex + 1}`} key={pageIndex}>
-            {reading ? (
+           {reading ? (
               <div className="reading-page-body">
                 {pageIndex === 0 && (
-                  <div className="reading-header">
-                    {settings.title} · {settings.language}
-                    <br />
-                    PAPER 1 · READING PASSAGES
+                  <div className="reading-part-banner">
+                    <div className="reading-part-title">PART {badge}</div>
+                    <div className="reading-part-instruction">
+                      {(settings as PaperSettings & { readingInstruction?: string })
+                        .readingInstruction ||
+                        `Read the text(s) and answer the questions in the Question-Answer Book for Part ${badge}.`}
+                    </div>
                   </div>
                 )}
                 {indices.map((index) => {
