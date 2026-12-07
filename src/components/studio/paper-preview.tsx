@@ -122,56 +122,86 @@ export function Question({
           )}
         </div>
       )}
-      {block.type === "proof" && (
-        <table className="proof-table">
-          <thead>
-            <tr>
-              <th>Summary</th>
-              <th>Correction</th>
-            </tr>
-          </thead>
-          <tbody>
-            {block.proofRows.map((row) => (
-              <tr key={row.id}>
-                <td>{row.example ? `(example) ${row.summary}` : row.summary}</td>
-                <td className={teacher && row.answer ? "model-answer" : ""}>
-                  {teacher && row.answer ? row.answer : "\u00a0"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {block.type === "matching" && (
-        <div className="matching-layout">
-          <table className="matching-table">
-            <thead>
-              <tr>
-                <th></th>
-                <th>Answer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {block.matchingPairs.map((pair) => (
-                <tr key={pair.id}>
-                  <td>{pair.example ? `(example) ${pair.item}` : pair.item}</td>
-                  <td className={teacher && pair.answer ? "model-answer" : ""}>
-                    {teacher && pair.answer ? pair.answer : "\u00a0"}
-                  </td>
+      {block.type === "proof" &&
+        (() => {
+          let romanIndex = 0;
+          return (
+            <table className="proof-table">
+              <thead>
+                <tr>
+                  <th>Summary</th>
+                  <th aria-label="Item number"></th>
+                  <th>Correction</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="matching-comments">
-            {block.matchingChoices.map((choice, i) => (
-              <div className="matching-comment" key={i}>
-                <span className="matching-letter">{matchLetters[i]}.</span>
-                <span>{choice}</span>
+              </thead>
+              <tbody>
+                {block.proofRows.map((row) => {
+                  const numLabel = row.example ? "" : `(${roman(++romanIndex)})`;
+                  const correctionText = row.example
+                    ? row.answer
+                      ? `${row.answer} (example)`
+                      : "(example)"
+                    : teacher && row.answer
+                      ? row.answer
+                      : "\u00a0";
+                  const showAnswerStyle = row.example || (teacher && Boolean(row.answer));
+                  return (
+                    <tr key={row.id}>
+                      <td>{row.summary}</td>
+                      <td className="row-roman">{numLabel}</td>
+                      <td className={showAnswerStyle ? "model-answer" : ""}>{correctionText}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          );
+        })()}
+      {block.type === "matching" &&
+        (() => {
+          let romanIndex = 0;
+          return (
+            <div className="matching-layout">
+              <table className="matching-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th aria-label="Item number"></th>
+                    <th>Answer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.matchingPairs.map((pair) => {
+                    const numLabel = pair.example ? "" : `(${roman(++romanIndex)})`;
+                    const answerText = pair.example
+                      ? pair.answer
+                        ? `${pair.answer} (example)`
+                        : "(example)"
+                      : teacher && pair.answer
+                        ? pair.answer
+                        : "\u00a0";
+                    const showAnswerStyle = pair.example || (teacher && Boolean(pair.answer));
+                    return (
+                      <tr key={pair.id}>
+                        <td>{pair.item}</td>
+                        <td className="row-roman">{numLabel}</td>
+                        <td className={showAnswerStyle ? "model-answer" : ""}>{answerText}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="matching-comments">
+                {block.matchingChoices.map((choice, i) => (
+                  <div className="matching-comment" key={i}>
+                    <span className="matching-letter">{matchLetters[i]}.</span>
+                    <span>{choice}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          );
+        })()}
       {block.type === "table" &&
         (() => {
           let blankIndex = 0;
