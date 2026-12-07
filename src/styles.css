@@ -1205,28 +1205,34 @@
   }
 }
 
-/* 1. Proofreading 表格修正 */
+/* 1. Proofreading 表格修正（完整四邊框線 + 羅馬編號欄 + 自動撐開） */
 .proof-table {
   width: calc(100% - 26px);
   margin-left: 26px;
   border-collapse: collapse;
+  border: 1px solid var(--paper-ink);
+}
+.proof-table th,
+.proof-table td {
+  border: 1px solid var(--paper-ink);
+  padding: 6px 8px;
+  vertical-align: middle;
 }
 .proof-table th {
   text-align: left;
   font-weight: bold;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--paper-ink);
+}
+.proof-table th:nth-child(2),
+.proof-table td.row-roman {
+  width: 44px;
+  text-align: center;
+  font-family: "Times New Roman", Times, serif;
 }
 .proof-table th:last-child,
 .proof-table td:last-child {
-  width: 120px;
+  min-width: 130px;
+  width: 150px;
   text-align: center;
-  border-left: 1px solid var(--paper-ink);
-}
-.proof-table td {
-  padding: 5px 8px;
-  border-bottom: 1px solid color-mix(in oklch, var(--paper-ink) 35%, transparent);
-  vertical-align: top;
 }
 
 /* 2. Matching 配對表與選項間距修正 */
@@ -1238,23 +1244,29 @@
 .matching-table {
   width: 100%;
   border-collapse: collapse;
+  border: 1px solid var(--paper-ink);
+}
+.matching-table th,
+.matching-table td {
+  border: 1px solid var(--paper-ink);
+  padding: 6px 8px;
+  vertical-align: middle;
 }
 .matching-table th {
   text-align: left;
   font-weight: bold;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--paper-ink);
+}
+.matching-table th:nth-child(2),
+.matching-table td.row-roman {
+  width: 44px;
+  text-align: center;
+  font-family: "Times New Roman", Times, serif;
 }
 .matching-table th:last-child,
 .matching-table td:last-child {
-  width: 110px;
+  min-width: 120px;
+  width: 145px;
   text-align: center;
-  border-left: 1px solid var(--paper-ink);
-}
-.matching-table td {
-  padding: 5px 8px;
-  border-bottom: 1px solid color-mix(in oklch, var(--paper-ink) 35%, transparent);
-  vertical-align: middle;
 }
 .matching-comments {
   display: grid;
@@ -1271,7 +1283,7 @@
   min-width: 18px;
 }
 
-/* 3. Table Completion 表格格線修正 */
+/* 3. Table Completion 與 Cloze 填空自動撐大 */
 .completion-table {
   width: calc(100% - 26px);
   margin-left: 26px;
@@ -1282,11 +1294,20 @@
 .completion-table td {
   border: 1px solid var(--paper-ink);
   padding: 6px 8px;
-  vertical-align: top;
+  vertical-align: middle;
   text-align: left;
 }
 .completion-table th {
   font-weight: bold;
+}
+.cloze-answer {
+  display: inline-block;
+  border-bottom: 1px solid var(--paper-ink);
+  min-width: 98px;
+  padding: 0 8px;
+  text-align: center;
+  line-height: 1.4;
+  margin: 0 3px;
 }
 .part-remove[data-confirm] {
   opacity: 1;
