@@ -418,7 +418,9 @@ export function PaperPreview({
                   {pageIndex === pages.length - 1 && (
                     <div className="end-part">
                       <div>{settings.endLabel}</div>
-                      {isLastPart && <div className="end-paper">END OF PAPER</div>}
+                      {(showEndOfPaper ?? isLastPart) && (
+                        <div className="end-paper">END OF PAPER</div>
+                      )}
                     </div>
                   )}
                 </div>
