@@ -430,7 +430,7 @@ function Index() {
                 startPage: settings.startPage + pageOffset,
               };
               return (
-                <PaperPreview
+               <PaperPreview
                   key={part.id}
                   {...{
                     blocks: part.blocks,
@@ -449,6 +449,7 @@ function Index() {
                   }
                   numberOffset={numberOffsets[partIndex] ?? 0}
                   isLastPart={partIndex === parts.length - 1}
+                  showEndOfPaper={settings.showEndOfPaper}
                 />
               );
             })}
