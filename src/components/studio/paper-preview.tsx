@@ -372,10 +372,7 @@ export function PaperPreview({
                 <div className="frame-box">
                   {pageIndex === 0 && (
                     <div className="frame-instruction">
-                      <span>
-                        <strong className="frame-part-name">PART {settings.partLabel}</strong>
-                        {settings.instruction}
-                      </span>
+                      <span>{settings.instruction}</span>
                       <span className="frame-marks">
                         ({settings.autoMarks ? marks : settings.marksText}{" "}
                         {(settings.autoMarks ? marks : 1) === 1 ? "mark" : "marks"})
