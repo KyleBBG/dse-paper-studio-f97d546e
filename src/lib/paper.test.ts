@@ -13,8 +13,8 @@ import {
 } from "./paper";
 describe("Paper rules", () => {
   it("numbers questions consecutively without numbering section dividers", () => {
-    expect(numberBlocks(initialBlocks).map((item) => item.number)).toEqual([0, 1, 2, 3, 4]);
-    expect(numberBlocks(initialBlocks.slice(2)).map((item) => item.number)).toEqual([1, 2, 3]);
+    expect(numberBlocks(initialBlocks).map((item) => item.number)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(numberBlocks(initialBlocks.slice(2)).map((item) => item.number)).toEqual([1, 2, 3, 4, 5, 6]);
   });
   it("clamps short answers to one through five lines", () => {
     expect(answerLines(0)).toBe(1);
@@ -47,7 +47,7 @@ describe("Paper rules", () => {
     part.texts = [{ id: "text-b", title: "Text", body: "Passage" }];
     part.blocks = initialBlocks;
     expect(partInstruction(part, 4)).toBe(
-      "Read Text 1 and answer questions 5–8 in the Question-Answer Book for Part B.",
+      "Read Text 1 and answer questions 5–11 in the Question-Answer Book for Part B.",
     );
     part.autoInstruction = false;
     part.instruction = "Answer in complete sentences.";

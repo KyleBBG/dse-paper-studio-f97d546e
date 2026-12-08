@@ -11,6 +11,7 @@ import {
   ChevronLeft as AlignLeft,
   ArrowDown,
   ArrowUp,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,

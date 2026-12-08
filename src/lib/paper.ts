@@ -258,10 +258,9 @@ export function duplicateBlock(block: Block): Block {
     ...block,
     id: crypto.randomUUID(),
     statements: block.statements.map((s) => ({ ...s, id: crypto.randomUUID() })),
-    proofHead: block.proofHead ? [...block.proofHead] : undefined,
+    ...(block.proofHead ? { proofHead: [...block.proofHead] } : {}),
     proofRows: block.proofRows.map((r) => ({ ...r, id: crypto.randomUUID() })),
-    matchingHead: block.matchingHead ? [...block.matchingHead] : undefined,
-    matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
+    ...(block.matchingHead ? { matchingHead: [...block.matchingHead] } : {}),    matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
     tableHead: [...block.tableHead],
     tableRows: block.tableRows.map((r) => ({
       ...r,
@@ -408,13 +407,7 @@ export const initialTexts: ReadingText[] = [
   },
 ];
 export function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
-  const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
-  const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const previous = escape(previousLabel || "A");
-  return value
-    .replace(new RegExp(`PART\\s+(?:${previous}|A)\\b`, "gi"), `PART ${nextLabel}`)
-    .replace(new RegExp(`-(?:${previous}|A)(?=-|$)`, "gi"), `-${nextLabel}`);
-}");
+  const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$" + "&");
   const previous = escape(previousLabel || "A");
   return value
     .replace(new RegExp(`PART\\s+(?:${previous}|A)\\b`, "gi"), `PART ${nextLabel}`)

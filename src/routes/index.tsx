@@ -148,32 +148,31 @@ function Index() {
         (v, i, a) => a.indexOf(v) === i,
       ),
     });
-  // A hand edit to a following field opts it out of future rename auto-sync.
-  const markCustomized = (field: NonNullable<PaperPart["customized"]>[number]) =>
-    updateActivePart({
-      customized: [...(activePart.customized ?? []), field].filter(
-        (v, i, a) => a.indexOf(v) === i,
-      ),
-    });
-  const updatePartLabel = (newLabel: string) => {
-    const previous = activePart.label;
-    updateActivePart({ label: newLabel });
-    if (!previous || previous === newLabel) return;
-    const custom = new Set(activePart.customized ?? []);
-    const patch: Partial<PaperPart> = {};
-    if (!custom.has("paperLine") && activePart.paperLine) {
-      patch.paperLine = relabelPartDefaults(activePart.paperLine, previous, newLabel);
-    }
-    if (!custom.has("endLabel") && activePart.endLabel) {
-      patch.endLabel = relabelPartDefaults(activePart.endLabel, previous, newLabel);
-    }
-    if (!custom.has("code") && activePart.code) {
-      patch.code = relabelPartDefaults(activePart.code, previous, newLabel);
-    }
-    if (!custom.has("footerPrefix") && activePart.footerPrefix) {
-      patch.footerPrefix = relabelPartDefaults(activePart.footerPrefix, previous, newLabel);
-    }
-    if (Object.keys(patch).length > 0) updateActivePart(patch);
+  const updatePartLabel = (index: number, newLabel: string) => {
+    const target = parts[index];
+    if (!target) return;
+    const previous = target.label;
+    if (previous === newLabel) return;
+    const relabel = (ps: PaperPart[]) =>
+      ps.map((p, i) => {
+        if (i !== index) return p;
+        const custom = new Set(p.customized ?? []);
+        const patch: Partial<PaperPart> = { label: newLabel };
+        if (!custom.has("paperLine") && p.paperLine) {
+          patch.paperLine = relabelPartDefaults(p.paperLine, previous, newLabel);
+        }
+        if (!custom.has("endLabel") && p.endLabel) {
+          patch.endLabel = relabelPartDefaults(p.endLabel, previous, newLabel);
+        }
+        if (!custom.has("code") && p.code) {
+          patch.code = relabelPartDefaults(p.code, previous, newLabel);
+        }
+        if (!custom.has("footerPrefix") && p.footerPrefix) {
+          patch.footerPrefix = relabelPartDefaults(p.footerPrefix, previous, newLabel);
+        }
+        return { ...p, ...patch };
+      });
+    setParts(relabel);
   };
   const addPart = () => {
     const used = new Set(parts.map((p) => p.label.trim().toUpperCase()));
@@ -515,7 +514,7 @@ function Index() {
                     }
                     numberOffset={numberOffsets[partIndex] ?? 0}
                     isLastPart={partIndex === parts.length - 1}
-                    showEndOfPaper={settings.showEndOfPaper}
+                    showEndOfPaper={settings.showEndOfPaper === true}
                   />
                 </div>
               );
