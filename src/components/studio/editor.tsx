@@ -527,18 +527,20 @@ export function Editor({
           <span>{reading ? texts.length : blocks.length} blocks</span>
         </div>
         {reading
-          ? texts.map((text, index) => (
+          ? texts.map((text, index) => {
+              const textLabel = (textNumberOffsets[safeIndex] ?? 1) + index;
+              return (
               <div className="block-card is-open" key={text.id}>
                 <div className="block-bar">
                   <GripVertical className="block-grip" size={14} />
-                  <span className="question-chip">T{index + 1}</span>
-                  <strong className="flex-1 text-xs">Text {index + 1}</strong>
+                  <span className="question-chip">T{textLabel}</span>
+                  <strong className="flex-1 text-xs">Text {textLabel}</strong>
                   <div className="block-actions">
                     <Button
                       variant="ghost"
                       size="icon"
                       title="Move text up"
-                      aria-label={`Move Text ${index + 1} up`}
+                      aria-label={`Move Text ${textLabel} up`}
                       disabled={index === 0}
                       onClick={() => moveText(index, -1)}
                     >
@@ -548,7 +550,7 @@ export function Editor({
                       variant="ghost"
                       size="icon"
                       title="Move text down"
-                      aria-label={`Move Text ${index + 1} down`}
+                      aria-label={`Move Text ${textLabel} down`}
                       disabled={index === texts.length - 1}
                       onClick={() => moveText(index, 1)}
                     >
@@ -558,7 +560,7 @@ export function Editor({
                       variant="ghost"
                       size="icon"
                       title="Delete text"
-                      aria-label={`Delete Text ${index + 1}`}
+                      aria-label={`Delete Text ${textLabel}`}
                       onClick={() => setTexts(texts.filter((t) => t.id !== text.id))}
                     >
                       <Trash2 />
@@ -583,7 +585,8 @@ export function Editor({
                   </Field>
                 </div>
               </div>
-            ))
+              );
+            })
           : numberBlocks(blocks).map(({ block, number }, index) => {
               const expanded = open === block.id;
               const Icon = blockIcons[block.type];

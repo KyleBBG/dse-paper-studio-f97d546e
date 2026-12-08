@@ -108,9 +108,14 @@ function Index() {
   const blocks = activePart.blocks;
   const texts = activePart.texts;
   const numberOffsets: number[] = [];
+  const textNumberOffsets: number[] = [];
   parts.reduce((acc, p) => {
     numberOffsets.push(acc);
     return acc + p.blocks.filter((b) => b.type !== "section").length;
+  }, 0);
+  parts.reduce((acc, p) => {
+    textNumberOffsets.push(acc + 1);
+    return acc + p.texts.length;
   }, 0);
   const activeSettings: PaperSettings = {
     ...settings,
@@ -467,9 +472,10 @@ function Index() {
               </span>
               <span>A4 · 210 × 297 mm</span>
             </div>
-            <div className="cover-tip">
-              如需加上學校專屬封面頁，可先匯出本試卷 PDF，再用系統預覽程式（Preview）或
-              PDF 合併工具將學校封面插喺最前，並喺 Paper details 調整 Start page no. 配合頁碼。
+            <div className="cover-tip no-print">
+              To include a school cover page, export this paper as a PDF first, insert your cover
+              page at the front using Preview or a PDF merge tool, and adjust Start page no. in
+              Paper details to match the page numbering.
             </div>
             {parts.map((part, partIndex) => {
               const pageOffset = pageCounts
@@ -513,6 +519,7 @@ function Index() {
                       })
                     }
                     numberOffset={numberOffsets[partIndex] ?? 0}
+                    textNumberOffset={textNumberOffsets[partIndex] ?? 1}
                     isLastPart={partIndex === parts.length - 1}
                     showEndOfPaper={settings.showEndOfPaper === true}
                   />

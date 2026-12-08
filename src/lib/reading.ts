@@ -7,11 +7,12 @@ export function readingRows(
   texts: ReadingText[],
   measure: (text: string) => number,
   width = 627,
+  startNumber = 1,
 ): ReadingRow[] {
   const rows: ReadingRow[] = [];
   texts.forEach((text, textIndex) => {
     let line = 1;
-    rows.push({ kind: "heading", title: text.title, textNumber: textIndex + 1 });
+    rows.push({ kind: "heading", title: text.title, textNumber: startNumber + textIndex });
     text.body
       .split(/\n\s*\n/)
       .filter((p) => p.trim())

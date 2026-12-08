@@ -342,6 +342,7 @@ export function PaperPreview({
   reading,
   onPageCount,
   numberOffset = 0,
+  textNumberOffset = 1,
   isLastPart = true,
   showEndOfPaper,
 }: {
@@ -353,12 +354,15 @@ export function PaperPreview({
   reading: boolean;
   onPageCount: (n: number) => void;
   numberOffset?: number;
+  textNumberOffset?: number;
   isLastPart?: boolean;
   showEndOfPaper?: boolean;
 }) {
   const measured = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<number[][]>([blocks.map((_, i) => i)]);
-  const [rows, setRows] = useState<ReadingRow[]>(() => readingRows(texts, (s) => s.length * 6.7));
+  const [rows, setRows] = useState<ReadingRow[]>(() =>
+    readingRows(texts, (s) => s.length * 6.7, 627, textNumberOffset),
+  );
   const numbered = numberBlocks(blocks);
   const marks = blocks.reduce((sum, b) => sum + b.marks, 0);
   const badge = partLabel || settings.partLabel;
@@ -368,9 +372,9 @@ export function PaperPreview({
     const context = canvas.getContext("2d");
     if (context) {
       context.font = '12.5px "Times New Roman"';
-      setRows(readingRows(texts, (s) => context.measureText(s).width));
+      setRows(readingRows(texts, (s) => context.measureText(s).width, 627, textNumberOffset));
     }
-  }, [texts]);
+  }, [texts, textNumberOffset]);
 
   useEffect(() => {
     const element = measured.current;
