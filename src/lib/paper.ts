@@ -440,8 +440,10 @@ export function renamePart(part: PaperPart, label: string, settings: PaperSettin
         ? `${code}-`
         : relabelPartDefaults(part.footerPrefix ?? settings.footerPrefix, previous, label),
     endLabel: custom.has("endLabel")
-      ? (part.endLabel ?? settings.endLabel)
-      : relabelPartDefaults(part.endLabel ?? settings.endLabel, previous, label),
+      ? (part.endLabel || `END OF PART ${label}`)
+      : part.endLabel
+        ? relabelPartDefaults(part.endLabel, previous, label)
+        : `END OF PART ${label}`,
   };
 }
 
