@@ -3,6 +3,13 @@ export type BlockType =
 export type Choice = "A" | "B" | "C" | "D";
 export type Truth = "T" | "F" | "NG";
 export type MatchingLayout = "bottom" | "top";
+export type McMode = "single" | "summary" | "tick";
+
+export interface TickOption {
+  id: string;
+  text: string;
+  checked: boolean;
+}
 export interface Statement {
   id: string;
   text: string;
@@ -42,6 +49,8 @@ export interface Block {
   options: string[];
   correct: Choice;
   mcInline?: boolean;
+  mcMode?: McMode;
+  tickOptions?: TickOption[];
   statements: Statement[];
   proofRows: ProofRow[];
   matchingPairs: MatchingPair[];
@@ -211,6 +220,14 @@ export function createBlock(type: BlockType): Block {
     options: ["Option A", "Option B", "Option C", "Option D"],
     correct: "A",
     mcInline: false,
+    mcMode: "single",
+    tickOptions: [
+      { id: crypto.randomUUID(), text: "Statement A", checked: true },
+      { id: crypto.randomUUID(), text: "Statement B", checked: false },
+      { id: crypto.randomUUID(), text: "Statement C", checked: true },
+      { id: crypto.randomUUID(), text: "Statement D", checked: false },
+      { id: crypto.randomUUID(), text: "Statement E", checked: true },
+    ],
     statements: [{ id: crypto.randomUUID(), text: "Enter a statement here.", answer: "T" }],
     proofHead: ["Summary", "", "Correction"],
     proofRows: [
@@ -267,6 +284,10 @@ export function duplicateBlock(block: Block): Block {
   return {
     ...block,
     id: crypto.randomUUID(),
+    options: [...block.options],
+    ...(block.tickOptions
+      ? { tickOptions: block.tickOptions.map((t) => ({ ...t, id: crypto.randomUUID() })) }
+      : {}),
     statements: block.statements.map((s) => ({ ...s, id: crypto.randomUUID() })),
     ...(block.proofHead ? { proofHead: [...block.proofHead] } : {}),
     proofRows: block.proofRows.map((r) => ({ ...r, id: crypto.randomUUID() })),
@@ -290,6 +311,8 @@ const base: Omit<Block, "id" | "type" | "text"> = {
   options: ["", "", "", ""],
   correct: "A",
   mcInline: false,
+  mcMode: "single",
+  tickOptions: [],
   statements: [],
   proofRows: [],
   matchingPairs: [],
