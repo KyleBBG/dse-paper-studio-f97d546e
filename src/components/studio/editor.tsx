@@ -43,6 +43,7 @@ import {
   type Block,
   type BlockType,
   type Choice,
+  type MatchingLayout,
   type PaperPart,
   type PaperSettings,
   type ReadingText,
@@ -92,7 +93,8 @@ function blockSummary(block: Block): string {
   }
   if (block.type === "matching") {
     const items = block.matchingPairs.filter((p) => !p.example).length;
-    return `${marksTag} ${items} ${items === 1 ? "item" : "items"} · ${firstLine}`.trim();
+    const layoutTag = block.matchingLayout === "top" ? " [Top choices]" : "";
+    return `${marksTag}${layoutTag} ${items} ${items === 1 ? "item" : "items"} · ${firstLine}`.trim();
   }
   if (block.type === "table") {
     return `${marksTag} ${block.tableRows.length} rows × ${block.tableHead.length || block.tableRows[0]?.cells.length || 0} cols`.trim();
@@ -1045,6 +1047,7 @@ export function Editor({
                             "",
                             "Answer",
                           ];
+                          const layout = block.matchingLayout ?? "bottom";
                           const setMatchingHead = (idx: 0 | 1 | 2, val: string) => {
                             const next: [string, string, string] = [m0, m1, m2];
                             next[idx] = val;
@@ -1052,34 +1055,72 @@ export function Editor({
                           };
                           return (
                             <>
-                              <div className="field">
-                                <span>Table headings</span>
-                                <div className="tablerow-editor">
-                                  <Input
-                                    placeholder="Person / Group"
-                                    value={m0}
-                                    onChange={(e) => setMatchingHead(0, e.target.value)}
-                                  />
-                                  <Input
-                                    placeholder="(blank)"
-                                    value={m1}
-                                    onChange={(e) => setMatchingHead(1, e.target.value)}
-                                  />
-                                  <Input
-                                    placeholder="Answer"
-                                    value={m2}
-                                    onChange={(e) => setMatchingHead(2, e.target.value)}
-                                  />
+                              <Field label="Matching layout">
+                                <select
+                                  value={layout}
+                                  onChange={(e) =>
+                                    update(block.id, {
+                                      matchingLayout: e.target.value as MatchingLayout,
+                                    })
+                                  }
+                                >
+                                  <option value="bottom">
+                                    Choices below table (default)
+                                  </option>
+                                  <option value="top">
+                                    Choices on top + numbered items below
+                                  </option>
+                                </select>
+                              </Field>
+                              {layout === "bottom" && (
+                                <div className="field">
+                                  <span>Table headings</span>
+                                  <div className="tablerow-editor">
+                                    <Input
+                                      placeholder="Person / Group"
+                                      value={m0}
+                                      onChange={(e) => setMatchingHead(0, e.target.value)}
+                                    />
+                                    <Input
+                                      placeholder="(blank)"
+                                      value={m1}
+                                      onChange={(e) => setMatchingHead(1, e.target.value)}
+                                    />
+                                    <Input
+                                      placeholder="Answer"
+                                      value={m2}
+                                      onChange={(e) => setMatchingHead(2, e.target.value)}
+                                    />
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                               <div className="field">
                                 <span>Items & answers</span>
                               </div>
                               {block.matchingPairs.map((pair, i) => (
                                 <div className="table-row-editor" key={pair.id}>
+                                  {layout === "top" && (
+                                    <Input
+                                      aria-label={`Item label ${i + 1}`}
+                                      placeholder="(i)"
+                                      className="w-14 shrink-0 text-center"
+                                      value={pair.label ?? ""}
+                                      onChange={(e) =>
+                                        update(block.id, {
+                                          matchingPairs: block.matchingPairs.map((p) =>
+                                            p.id === pair.id ? { ...p, label: e.target.value } : p,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                  )}
                                   <Input
                                     aria-label={`Item ${i + 1}`}
-                                    placeholder="Person or item..."
+                                    placeholder={
+                                      layout === "top"
+                                        ? "Statement or item (optional)..."
+                                        : "Person or item..."
+                                    }
                                     value={pair.item}
                                     onChange={(e) =>
                                       update(block.id, {
@@ -1152,6 +1193,7 @@ export function Editor({
                                         {
                                           id: crypto.randomUUID(),
                                           item: "",
+                                          label: "",
                                           answer: "",
                                           example: false,
                                         },
@@ -1300,6 +1342,16 @@ export function Editor({
                                   </div>
                                 </Field>
                               </div>
+                              <label className="marks-option">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(block.tableRowHeader)}
+                                  onChange={(e) =>
+                                    update(block.id, { tableRowHeader: e.target.checked })
+                                  }
+                                />
+                                First column as row label
+                              </label>
                               <Field label="Column headers (comma separated)">
                                 <Input
                                   placeholder="e.g. Group, Action, Reason"
