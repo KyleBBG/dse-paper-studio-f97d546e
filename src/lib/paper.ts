@@ -410,8 +410,50 @@ export function relabelPartDefaults(value: string, previousLabel: string, nextLa
   const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$" + "&");
   const previous = escape(previousLabel || "A");
   return value
-    .replace(new RegExp(`PART\\s+(?:${previous}|A)\\b`, "gi"), `PART ${nextLabel}`)
-    .replace(new RegExp(`-(?:${previous}|A)(?=-|$)`, "gi"), `-${nextLabel}`);
+    .replace(new RegExp(`PART\\s+${previous}(?![\\w])`, "gi"), () => `PART ${nextLabel}`)
+    .replace(new RegExp(`-${previous}(?=-|$)`, "gi"), () => `-${nextLabel}`);
+}
+
+/** Rename only automatic part fields, including inherited single-part defaults. */
+export function renamePart(part: PaperPart, label: string, settings: PaperSettings): PaperPart {
+  if (part.label === label) return part;
+  const custom = new Set(part.customized ?? []);
+  const previous = part.label;
+  const oldCode = part.code ?? settings.code;
+  const code = custom.has("code")
+    ? oldCode
+    : oldCode.replace(
+        new RegExp(`-${previous.replace(/[.*+?^${}()|[\]\\]/g, "\\$" + "&")}$`, "i"),
+        () => `-${label}`,
+      );
+  return {
+    ...part,
+    label,
+    paperLine: custom.has("paperLine")
+      ? part.paperLine ?? settings.paperLine
+      : relabelPartDefaults(part.paperLine ?? settings.paperLine, previous, label),
+    code,
+    footerPrefix: custom.has("footerPrefix")
+      ? part.footerPrefix ?? settings.footerPrefix
+      : code !== oldCode
+        ? `${code}-`
+        : relabelPartDefaults(part.footerPrefix ?? settings.footerPrefix, previous, label),
+    endLabel: custom.has("endLabel")
+      ? part.endLabel
+      : relabelPartDefaults(part.endLabel, previous, label),
+  };
+}
+
+/** Standard text dividers follow passage order; custom section titles stay untouched. */
+export function numberTextSections(blocks: Block[], startText = 1): Block[] {
+  let section = 0;
+  return blocks.map((block) => {
+    if (block.type !== "section") return block;
+    const textNumber = startText + section++;
+    return /^Text\s+\d+$/i.test(block.text.trim())
+      ? { ...block, text: `Text ${textNumber}` }
+      : block;
+  });
 }
 
 export function createPart(
@@ -454,6 +496,7 @@ export function normalizeParts(
       ...(p.code !== undefined ? { code: p.code } : {}),
       marksText: p.marksText ?? "",
       endLabel: p.endLabel ?? "",
+      ...(p.customized ? { customized: [...p.customized] } : {}),
       blocks: p.blocks,
       texts: Array.isArray(p.texts) ? p.texts : [],
     }));
@@ -499,13 +542,14 @@ export function defaultSettings(): PaperSettings {
 }
 
 /** Builds the Reading Passages instruction from the real text and question counts. */
-export function partInstruction(part: PaperPart, numberOffset = 0): string {
+export function partInstruction(part: PaperPart, numberOffset = 0, startText = 1): string {
   if (part.autoInstruction === false) return part.instruction;
   return readingInstructionText(
     part.texts.length,
     numberOffset + 1,
     part.blocks.filter((block) => block.type !== "section").length,
     part.label || "A",
+    startText,
   );
 }
 
@@ -514,11 +558,12 @@ export function readingInstructionText(
   startNum: number,
   questionCount: number,
   badge: string,
+  startText = 1,
 ): string {
   const n = Math.max(1, textCount);
-  const nums = Array.from({ length: n }, (_, i) => String(i + 1));
+  const nums = Array.from({ length: n }, (_, i) => String(startText + i));
   const textsPhrase =
-    n === 1 ? "Text 1" : `Texts ${nums.slice(0, -1).join(", ")} and ${nums[n - 1]}`;
+    n === 1 ? `Text ${startText}` : `Texts ${nums.slice(0, -1).join(", ")} and ${nums[n - 1]}`;
   const questionsPhrase =
     questionCount <= 0
       ? "answer the questions"

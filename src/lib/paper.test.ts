@@ -5,10 +5,14 @@ import {
   defaultSettings,
   initialBlocks,
   numberBlocks,
+  numberTextSections,
+  normalizeParts,
   packPages,
   parseCloze,
   partInstruction,
   readingInstructionText,
+  relabelPartDefaults,
+  renamePart,
   roman,
 } from "./paper";
 describe("Paper rules", () => {
@@ -63,5 +67,67 @@ describe("Paper rules", () => {
     expect(partInstruction(part)).toBe(
       "Read Text 1 and answer the questions in the Question-Answer Book for Part B.",
     );
+  });
+  it("renames B to B1 in all automatic part fields", () => {
+    const renamed = renamePart(createPart("B"), "B1", defaultSettings());
+    expect(renamed.paperLine).toBe("PAPER 1 PART B1");
+    expect(renamed.code).toBe("2026-MOCK-ENG LANG 1-B1");
+    expect(renamed.footerPrefix).toBe("2026-MOCK-ENG LANG 1-B1-");
+    expect(renamed.endLabel).toBe("END OF PART B1");
+  });
+  it("renames inherited first-part fields without requiring stored overrides", () => {
+    const { paperLine: _paper, code: _code, footerPrefix: _footer, ...part } = createPart("A");
+    const renamed = renamePart(part, "B1", defaultSettings());
+    expect(renamed.paperLine).toBe("PAPER 1 PART B1");
+    expect(renamed.code).toBe("2026-MOCK-ENG LANG 1-B1");
+    expect(renamed.footerPrefix).toBe("2026-MOCK-ENG LANG 1-B1-");
+  });
+  it.each(["paperLine", "code", "footerPrefix", "endLabel"] as const)(
+    "preserves a manually edited %s while syncing the other fields",
+    (field) => {
+      const part = createPart("B");
+      part[field] = "Manual field B";
+      part.customized = [field];
+      const renamed = renamePart(part, "B1", defaultSettings());
+      expect(renamed[field]).toBe("Manual field B");
+      expect(renamed.label).toBe("B1");
+      if (field !== "paperLine") expect(renamed.paperLine).toBe("PAPER 1 PART B1");
+      if (field !== "endLabel") expect(renamed.endLabel).toBe("END OF PART B1");
+    },
+  );
+  it("relabels footer segments and trailing labels without changing longer labels", () => {
+    expect(relabelPartDefaults("2026-B-", "B", "B1")).toBe("2026-B1-");
+    expect(relabelPartDefaults("2026-B", "B", "B1")).toBe("2026-B1");
+    expect(relabelPartDefaults("PAPER 1 PART B2", "B", "B1")).toBe("PAPER 1 PART B2");
+    expect(relabelPartDefaults("PAPER 1 PART A", "B", "B1")).toBe("PAPER 1 PART A");
+  });
+  it("retains customization flags when loading an existing draft", () => {
+    const part = createPart("B");
+    part.customized = ["code", "footerPrefix"];
+    const restored = normalizeParts({ ...defaultSettings(), parts: [part] }, [], []);
+    expect(restored[0]?.customized).toEqual(["code", "footerPrefix"]);
+  });
+  it("starts Part B1 at Text 3 after Part A's two passages", () => {
+    const part = createPart("B1");
+    part.texts = [{ id: "text-3", title: "Third passage", body: "Passage" }];
+    part.blocks = initialBlocks;
+    expect(partInstruction(part, 7, 3)).toBe(
+      "Read Text 3 and answer questions 8–14 in the Question-Answer Book for Part B1.",
+    );
+    expect(readingInstructionText(2, 8, 7, "B1", 3)).toBe(
+      "Read Texts 3 and 4 and answer questions 8–14 in the Question-Answer Book for Part B1.",
+    );
+    part.autoInstruction = false;
+    part.instruction = "Manual instruction";
+    expect(partInstruction(part, 7, 3)).toBe("Manual instruction");
+  });
+  it("numbers standard Q&A text dividers without mutating blocks or custom titles", () => {
+    const section = initialBlocks[0];
+    if (!section) throw new Error("Missing starter section");
+    const blocks = [section, { ...section, id: "custom", text: "Vocabulary" }, { ...section, id: "next", text: "Text 2" }];
+    expect(numberTextSections(blocks, 3).map((block) => block.text)).toEqual([
+      "Text 3", "Vocabulary", "Text 5",
+    ]);
+    expect(section.text).toBe("Text 1");
   });
 });

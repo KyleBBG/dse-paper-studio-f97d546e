@@ -39,6 +39,7 @@ import {
   labels,
   matchLetters,
   numberBlocks,
+  numberTextSections,
   truths,
   type Block,
   type BlockType,
@@ -143,6 +144,7 @@ export function Editor({
   const applyPartLabel = (index: number, nextLabel: string) => {
     if (onRenamePart) {
       onRenamePart(index, nextLabel);
+      return;
     } else if (parts[index]) {
       parts[index] = { ...parts[index]!, label: nextLabel };
     }
@@ -515,10 +517,11 @@ export function Editor({
                   setSettings({
                     ...settings,
                     code: e.target.value,
-                    footerPrefix: `${e.target.value}-`,
+                    ...(!activePart?.customized?.includes("footerPrefix")
+                      ? { footerPrefix: `${e.target.value}-` }
+                      : {}),
                   });
                   markCustomized?.("code");
-                  markCustomized?.("footerPrefix");
                 }}
               />
             </Field>
@@ -589,7 +592,7 @@ export function Editor({
               </div>
               );
             })
-          : numberBlocks(blocks).map(({ block, number }, index) => {
+          : numberBlocks(numberTextSections(blocks, textNumberOffsets?.[safeIndex] ?? 1)).map(({ block, number }, index) => {
               const expanded = open === block.id;
               const Icon = blockIcons[block.type];
               return (

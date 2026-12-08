@@ -3,6 +3,7 @@ import {
   choices,
   matchLetters,
   numberBlocks,
+  numberTextSections,
   packPages,
   parseCloze,
   parseTable,
@@ -363,7 +364,7 @@ export function PaperPreview({
   const [rows, setRows] = useState<ReadingRow[]>(() =>
     readingRows(texts, (s) => s.length * 6.7, 627, textNumberOffset),
   );
-  const numbered = numberBlocks(blocks);
+  const numbered = numberBlocks(numberTextSections(blocks, textNumberOffset));
   const marks = blocks.reduce((sum, b) => sum + b.marks, 0);
   const badge = partLabel || settings.partLabel;
 
@@ -437,6 +438,7 @@ export function PaperPreview({
                           numberOffset + 1,
                           blocks.filter((b) => b.type !== "section").length,
                           badge,
+                          textNumberOffset,
                         )}
                     </div>
                   </div>

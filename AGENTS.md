@@ -31,5 +31,6 @@ use the editor.
 
 ## Paper studio architecture
 - Keep question data and numbering in browser-safe helpers and exam rendering separate from the structured editor, so both document views share one editable session.
+- Derive standard text section labels and automatic instructions from the same cross-part passage offset; preserve custom section titles and per-field customization flags so renaming cannot overwrite manual edits.
 - Paginate complete question blocks using measured serif content at A4 width; print the same pages with an unscaled print stylesheet to prevent screen/print divergence.
 - Keep paper drafts in React session state for this frontend-only version; do not imply that drafts survive a refresh.

@@ -22,7 +22,7 @@ import {
   initialTexts,
   normalizeParts,
   partInstruction,
-  relabelPartDefaults,
+  renamePart,
   type Block,
   type PaperPart,
   type PaperSettings,
@@ -122,7 +122,7 @@ function Index() {
     part: (activePart.label || "A") as PaperSettings["part"],
     partLabel: activePart.label,
     subtitle: activePart.subtitle,
-    instruction: partInstruction(activePart, numberOffsets[activeIndex] ?? 0),
+    instruction: partInstruction(activePart, numberOffsets[activeIndex] ?? 0, textNumberOffsets[activeIndex] ?? 1),
     autoInstruction: activePart.autoInstruction ?? true,
     paperLine: activePart.paperLine ?? settings.paperLine,
     footerPrefix: activePart.footerPrefix ?? settings.footerPrefix,
@@ -148,36 +148,13 @@ function Index() {
   };
   // A hand edit to a following field opts it out of future rename auto-sync.
   const markCustomized = (field: string) =>
-    updateActivePart({
-      customized: [...(activePart.customized ?? []), field].filter(
-        (v, i, a) => a.indexOf(v) === i,
-      ),
-    });
+    setParts((ps) => ps.map((p, i) =>
+      i === activeIndex
+        ? { ...p, customized: [...new Set([...(p.customized ?? []), field])] }
+        : p,
+    ));
   const updatePartLabel = (index: number, newLabel: string) => {
-    const target = parts[index];
-    if (!target) return;
-    const previous = target.label;
-    if (previous === newLabel) return;
-    const relabel = (ps: PaperPart[]) =>
-      ps.map((p, i) => {
-        if (i !== index) return p;
-        const custom = new Set(p.customized ?? []);
-        const patch: Partial<PaperPart> = { label: newLabel };
-        if (!custom.has("paperLine") && p.paperLine) {
-          patch.paperLine = relabelPartDefaults(p.paperLine, previous, newLabel);
-        }
-        if (!custom.has("endLabel") && p.endLabel) {
-          patch.endLabel = relabelPartDefaults(p.endLabel, previous, newLabel);
-        }
-        if (!custom.has("code") && p.code) {
-          patch.code = relabelPartDefaults(p.code, previous, newLabel);
-        }
-        if (!custom.has("footerPrefix") && p.footerPrefix) {
-          patch.footerPrefix = relabelPartDefaults(p.footerPrefix, previous, newLabel);
-        }
-        return { ...p, ...patch };
-      });
-    setParts(relabel);
+    setParts((ps) => ps.map((p, i) => i === index ? renamePart(p, newLabel, settings) : p));
   };
   const addPart = () => {
     const used = new Set(parts.map((p) => p.label.trim().toUpperCase()));
@@ -487,7 +464,7 @@ function Index() {
                 part: (part.label || "A") as PaperSettings["part"],
                 partLabel: part.label,
                 subtitle: part.subtitle,
-                instruction: partInstruction(part, numberOffsets[partIndex] ?? 0),
+                instruction: partInstruction(part, numberOffsets[partIndex] ?? 0, textNumberOffsets[partIndex] ?? 1),
                 autoInstruction: part.autoInstruction ?? true,
                 paperLine: part.paperLine ?? settings.paperLine,
                 footerPrefix: part.footerPrefix ?? settings.footerPrefix,
