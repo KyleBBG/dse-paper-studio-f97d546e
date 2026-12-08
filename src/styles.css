@@ -1363,3 +1363,27 @@
 .part-tabs button[data-drop-target] {
   box-shadow: inset 2px 0 0 var(--primary);
 }
+
+/* 4. 題型淡淡識別色標籤（Badge） */
+.question-chip[data-type="section"] {
+  background: color-mix(in oklch, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+.question-chip[data-type="mc"] {
+  background: oklch(0.95 0.03 240);
+  color: oklch(0.45 0.11 240);
+}
+.question-chip[data-type="tf"] {
+  background: oklch(0.95 0.03 295);
+  color: oklch(0.46 0.11 295);
+}
+.question-chip[data-type="cloze"],
+.question-chip[data-type="table"] {
+  background: oklch(0.95 0.03 160);
+  color: oklch(0.42 0.09 160);
+}
+.question-chip[data-type="proof"],
+.question-chip[data-type="matching"] {
+  background: oklch(0.95 0.035 65);
+  color: oklch(0.48 0.1 65);
+}
