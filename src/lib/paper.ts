@@ -472,8 +472,6 @@ export function createPart(
   settings: PaperSettings = defaultSettings(),
   startQuestionNum = 1,
 ): PaperPart {
-  const section = createBlock("section");
-  section.text = "Text 1";
   return {
     id: crypto.randomUUID(),
     label,
@@ -485,7 +483,7 @@ export function createPart(
     code: relabelPartDefaults(settings.code, settings.partLabel, label),
     marksText: "",
     endLabel: `END OF PART ${label}`,
-    blocks: [section],
+    blocks: [],
     texts: [],
   };
 }
