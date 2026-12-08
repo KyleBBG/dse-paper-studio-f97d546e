@@ -189,7 +189,6 @@ function Index() {
     setSettings((s) => ({ ...s, ...global }));
     if (Object.keys(partPatch).length > 0) updateActivePart(partPatch);
   };
-  // A hand edit to a following field opts it out of future rename auto-sync.
   const markCustomized = (field: string) =>
     setParts((ps) =>
       ps.map((p, i) =>
@@ -461,6 +460,21 @@ function Index() {
           </span>
         </div>
       </header>
+      {showBreakTip && (
+        <div className="break-top-banner no-print" role="status" aria-live="polite">
+          <span>
+            You’ve been working for a bit — take a quick break and look at some greenery to rest your
+            eyes.
+          </span>
+          <button
+            type="button"
+            className="break-toast-btn"
+            onClick={() => setShowBreakTip(false)}
+          >
+            Got it
+          </button>
+        </div>
+      )}
       <div className="workspace">
         <Editor
           {...{
@@ -586,20 +600,6 @@ function Index() {
           </div>
         </section>
       </div>
-      {showBreakTip && (
-        <div className="break-toast no-print" role="status" aria-live="polite">
-          <span>
-            You’ve been working for a bit — take a quick break and look at some greenery to rest your eyes.
-          </span>
-          <button
-            type="button"
-            className="break-toast-btn"
-            onClick={() => setShowBreakTip(false)}
-          >
-            Got it
-          </button>
-        </div>
-      )}
     </main>
   );
 }
