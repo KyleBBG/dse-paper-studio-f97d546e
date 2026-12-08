@@ -41,6 +41,7 @@ export interface Block {
   answer: string;
   options: string[];
   correct: Choice;
+  mcInline?: boolean;
   statements: Statement[];
   proofRows: ProofRow[];
   matchingPairs: MatchingPair[];
@@ -68,7 +69,6 @@ export interface PaperPart {
   code?: string;
   marksText: string;
   endLabel: string;
-  /** Fields the user edited by hand; auto-sync no longer overwrites these. */
   customized?: string[];
   blocks: Block[];
   texts: ReadingText[];
@@ -210,6 +210,7 @@ export function createBlock(type: BlockType): Block {
     answer: "",
     options: ["Option A", "Option B", "Option C", "Option D"],
     correct: "A",
+    mcInline: false,
     statements: [{ id: crypto.randomUUID(), text: "Enter a statement here.", answer: "T" }],
     proofHead: ["Summary", "", "Correction"],
     proofRows: [
@@ -288,6 +289,7 @@ const base: Omit<Block, "id" | "type" | "text"> = {
   answer: "",
   options: ["", "", "", ""],
   correct: "A",
+  mcInline: false,
   statements: [],
   proofRows: [],
   matchingPairs: [],
