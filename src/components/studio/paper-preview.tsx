@@ -324,7 +324,9 @@ export function Question({
                 </thead>
                 <tbody>
                   {block.matchingPairs.map((pair) => {
-                    const numLabel = pair.example ? "" : `(${roman(++romanIndex)})`;
+                    const numLabel = pair.example
+                      ? ""
+                      : pair.label?.trim() || `(${roman(++romanIndex)})`;
                     const answerText = pair.example
                       ? pair.answer
                         ? `${pair.answer} (example)`
