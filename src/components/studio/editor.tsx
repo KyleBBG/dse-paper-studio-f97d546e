@@ -561,34 +561,41 @@ export function Editor({
                   }}
                 />
               </Field>
-              {!reading && (
-                <Field
-                  label={
-                    <span className="instruction-label">
-                      <span>End label</span>
-                      <label className="marks-option">
-                        <input
-                          type="checkbox"
-                          aria-label="Show END OF PAPER"
-                          checked={endOfPaperChecked}
-                          onChange={(e) =>
-                            setSettings({ ...settings, showEndOfPaper: e.target.checked })
-                          }
-                        />
-                        END OF PAPER
-                      </label>
-                    </span>
+              <Field
+                label={
+                  <span className="instruction-label">
+                    <span>{reading ? "End of part" : "End label"}</span>
+                    <label className="marks-option">
+                      <input
+                        type="checkbox"
+                        aria-label={
+                          reading ? "Show END OF READING PASSAGES" : "Show END OF PAPER"
+                        }
+                        checked={endOfPaperChecked}
+                        onChange={(e) =>
+                          setSettings({ ...settings, showEndOfPaper: e.target.checked })
+                        }
+                      />
+                      {reading ? "END OF READING PASSAGES" : "END OF PAPER"}
+                    </label>
+                  </span>
+                }
+              >
+                <Input
+                  value={
+                    reading
+                      ? `END OF READING PASSAGE FOR PART ${currentPartLabel}`
+                      : settings.endLabel
                   }
-                >
-                  <Input
-                    value={settings.endLabel}
-                    onChange={(e) => {
-                      setSettings({ ...settings, endLabel: e.target.value });
-                      markCustomized?.("endLabel");
-                    }}
-                  />
-                </Field>
-              )}
+                  readOnly={reading}
+                  aria-readonly={reading}
+                  onChange={(e) => {
+                    if (reading) return;
+                    setSettings({ ...settings, endLabel: e.target.value });
+                    markCustomized?.("endLabel");
+                  }}
+                />
+              </Field>
             </div>
             <Field label="Paper code (footer prefix helper)">
               <Input
