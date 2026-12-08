@@ -51,15 +51,38 @@ export function Question({
           </span>
         )}
       </div>
-      {block.type === "short" && (
-        <div className="answer-lines">
-          {Array.from({ length: block.lines }, (_, i) => (
-            <div className="answer-line" key={i}>
-              {teacher && i === 0 ? <span className="model-answer">{block.answer}</span> : "\u00a0"}
+      {block.type === "short" &&
+        (() => {
+          const starter = block.starter?.trim() ? `${block.starter.trim()} ` : "";
+          const ending = block.ending ?? "";
+          const hasLineAddon = Boolean(starter || ending);
+          return (
+            <div className="answer-lines">
+              {Array.from({ length: block.lines }, (_, i) => {
+                const isFirst = i === 0;
+                const isLast = i === block.lines - 1;
+                const answerNode =
+                  teacher && isFirst ? <span className="model-answer">{block.answer}</span> : null;
+                if (!hasLineAddon) {
+                  return (
+                    <div className="answer-line" key={i}>
+                      {answerNode ?? "\u00a0"}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="answer-line sentence-line" key={i}>
+                    {isFirst && starter && (
+                      <span className="sentence-starter">{starter}</span>
+                    )}
+                    <span className="sentence-fill">{answerNode ?? "\u00a0"}</span>
+                    {isLast && ending && <span className="sentence-ending">{ending}</span>}
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      )}
+          );
+        })()}
       {block.type === "mc" && (
         <div className="mc-content">
           <div className="mc-options">
