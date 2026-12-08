@@ -7,6 +7,7 @@ import {
   packPages,
   parseCloze,
   parseTable,
+  partTextCount,
   roman,
   truths,
   type Block,
@@ -424,22 +425,27 @@ export function PaperPreview({
       </div>
       <div className="paper-stack">
         {pages.map((indices, pageIndex) => (
-          <article className="paper-page" aria-label={`Paper page ${pageIndex + 1}`} key={pageIndex}>
+          <article
+            className="paper-page"
+            aria-label={`Paper page ${pageIndex + 1}`}
+            key={pageIndex}
+          >
             {reading ? (
               <div className="reading-page-body">
                 {pageIndex === 0 && (
                   <div className="reading-part-banner">
                     <div className="reading-part-title">PART {badge}</div>
                     <div className="reading-part-instruction">
-                      {(settings as PaperSettings & { readingInstruction?: string })
-                        .readingInstruction ||
-                        readingInstructionText(
-                          texts.length,
-                          numberOffset + 1,
-                          blocks.filter((b) => b.type !== "section").length,
-                          badge,
-                          textNumberOffset,
-                        )}
+                      {settings.readingInstruction ||
+                        (settings.autoInstruction
+                          ? readingInstructionText(
+                              partTextCount({ texts, blocks }),
+                              numberOffset + 1,
+                              blocks.filter((b) => b.type !== "section").length,
+                              badge,
+                              textNumberOffset,
+                            )
+                          : settings.instruction)}
                     </div>
                   </div>
                 )}

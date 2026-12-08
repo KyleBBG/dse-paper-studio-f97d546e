@@ -1,6 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, Download, FileText, History, Layers2, Printer, RotateCcw, ScanEye, GraduationCap, ShieldCheck, Upload } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  Download,
+  FileText,
+  History,
+  Layers2,
+  Printer,
+  RotateCcw,
+  ScanEye,
+  GraduationCap,
+  ShieldCheck,
+  Upload,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +35,7 @@ import {
   initialTexts,
   normalizeParts,
   partInstruction,
+  partTextCount,
   renamePart,
   type Block,
   type PaperPart,
@@ -70,7 +84,6 @@ function savedDraftSettings(base: PaperSettings, saved: PaperSettings | undefine
   return { ...base, ...saved, part: saved.part ?? base.part };
 }
 const PART_KEYS: (keyof PaperSettings)[] = [
-  "partLabel",
   "subtitle",
   "instruction",
   "autoInstruction",
@@ -115,14 +128,18 @@ function Index() {
   }, 0);
   parts.reduce((acc, p) => {
     textNumberOffsets.push(acc + 1);
-    return acc + p.texts.length;
+    return acc + partTextCount(p);
   }, 0);
   const activeSettings: PaperSettings = {
     ...settings,
     part: (activePart.label || "A") as PaperSettings["part"],
     partLabel: activePart.label,
     subtitle: activePart.subtitle,
-    instruction: partInstruction(activePart, numberOffsets[activeIndex] ?? 0, textNumberOffsets[activeIndex] ?? 1),
+    instruction: partInstruction(
+      activePart,
+      numberOffsets[activeIndex] ?? 0,
+      textNumberOffsets[activeIndex] ?? 1,
+    ),
     autoInstruction: activePart.autoInstruction ?? true,
     paperLine: activePart.paperLine ?? settings.paperLine,
     footerPrefix: activePart.footerPrefix ?? settings.footerPrefix,
@@ -148,13 +165,15 @@ function Index() {
   };
   // A hand edit to a following field opts it out of future rename auto-sync.
   const markCustomized = (field: string) =>
-    setParts((ps) => ps.map((p, i) =>
-      i === activeIndex
-        ? { ...p, customized: [...new Set([...(p.customized ?? []), field])] }
-        : p,
-    ));
+    setParts((ps) =>
+      ps.map((p, i) =>
+        i === activeIndex
+          ? { ...p, customized: [...new Set([...(p.customized ?? []), field])] }
+          : p,
+      ),
+    );
   const updatePartLabel = (index: number, newLabel: string) => {
-    setParts((ps) => ps.map((p, i) => i === index ? renamePart(p, newLabel, settings) : p));
+    setParts((ps) => ps.map((p, i) => (i === index ? renamePart(p, newLabel, settings) : p)));
   };
   const addPart = () => {
     const used = new Set(parts.map((p) => p.label.trim().toUpperCase()));
@@ -178,7 +197,12 @@ function Index() {
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved!);
     setParts(next);
-    setActiveIndex(Math.max(0, next.findIndex((p) => p.id === activeId)));
+    setActiveIndex(
+      Math.max(
+        0,
+        next.findIndex((p) => p.id === activeId),
+      ),
+    );
   };
   const jumpToPart = (index: number) => {
     setActiveIndex(index);
@@ -330,12 +354,11 @@ function Index() {
           {exportLog.length > 0 && (
             <span
               className="session-note"
-              title={exportLog
-                .map((e) => `${e.time} · ${e.mode} mode · Part ${e.part}`)
-                .join("\n")}
+              title={exportLog.map((e) => `${e.time} · ${e.mode} mode · Part ${e.part}`).join("\n")}
             >
               <History size={13} />
-              Last export {exportLog[0]?.time} · {exportLog[0]?.mode} mode · Part {exportLog[0]?.part}
+              Last export {exportLog[0]?.time} · {exportLog[0]?.mode} mode · Part{" "}
+              {exportLog[0]?.part}
             </span>
           )}
           <input
@@ -456,15 +479,17 @@ function Index() {
               Paper details to match the page numbering.
             </div>
             {parts.map((part, partIndex) => {
-              const pageOffset = pageCounts
-                .slice(0, partIndex)
-                .reduce((sum, n) => sum + n, 0);
+              const pageOffset = pageCounts.slice(0, partIndex).reduce((sum, n) => sum + n, 0);
               const partSettings: PaperSettings = {
                 ...settings,
                 part: (part.label || "A") as PaperSettings["part"],
                 partLabel: part.label,
                 subtitle: part.subtitle,
-                instruction: partInstruction(part, numberOffsets[partIndex] ?? 0, textNumberOffsets[partIndex] ?? 1),
+                instruction: partInstruction(
+                  part,
+                  numberOffsets[partIndex] ?? 0,
+                  textNumberOffsets[partIndex] ?? 1,
+                ),
                 autoInstruction: part.autoInstruction ?? true,
                 paperLine: part.paperLine ?? settings.paperLine,
                 footerPrefix: part.footerPrefix ?? settings.footerPrefix,

@@ -1,4 +1,5 @@
-export type BlockType = "section" | "short" | "mc" | "tf" | "cloze" | "proof" | "matching" | "table";
+export type BlockType =
+  "section" | "short" | "mc" | "tf" | "cloze" | "proof" | "matching" | "table";
 export type Choice = "A" | "B" | "C" | "D";
 export type Truth = "T" | "F" | "NG";
 export interface Statement {
@@ -176,7 +177,7 @@ export function packPages(
     const capacity = pages.length === 1 ? first : following;
     // A section divider must stay with the block that follows it: reserve
     // room for both so the divider is never orphaned at a page bottom.
-    const extra = keepWithNext?.(index) ? heights[index + 1] ?? 0 : 0;
+    const extra = keepWithNext?.(index) ? (heights[index + 1] ?? 0) : 0;
     if (used + height + extra > capacity && (pages.at(-1)?.length ?? 0) > 0) {
       pages.push([]);
       used = 0;
@@ -260,7 +261,8 @@ export function duplicateBlock(block: Block): Block {
     statements: block.statements.map((s) => ({ ...s, id: crypto.randomUUID() })),
     ...(block.proofHead ? { proofHead: [...block.proofHead] } : {}),
     proofRows: block.proofRows.map((r) => ({ ...r, id: crypto.randomUUID() })),
-    ...(block.matchingHead ? { matchingHead: [...block.matchingHead] } : {}),    matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
+    ...(block.matchingHead ? { matchingHead: [...block.matchingHead] } : {}),
+    matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
     tableHead: [...block.tableHead],
     tableRows: block.tableRows.map((r) => ({
       ...r,
@@ -406,7 +408,11 @@ export const initialTexts: ReadingText[] = [
     body: "Before the city wakes, Hong Kong’s wet markets are already alive. Under fluorescent lights, stallholders arrange glistening fish, stack leafy vegetables and greet familiar faces. For generations, these markets have offered more than fresh produce at reasonable prices. They have provided a sense of community in a city that never stops changing.\n\nChoosing the freshest ingredients is a skill learned over years. A customer might gently press a melon, examine the eyes of a fish or ask a stallholder which vegetables are in season. Yet some people now call this knowledge “a disappearing art”. As supermarkets and online deliveries become more convenient, fewer young people have the chance to learn it.\n\nAt a market in Sham Shui Po, Mrs Chan has sold vegetables for more than thirty years. She remembers what her regular customers like and often sets aside their favourites. “They are not just customers,” she says. “They are neighbours.” These relationships make the market a meeting place as much as a place of business.\n\nA new generation is beginning to recognise the value of these spaces. Young chefs visit markets to discover local ingredients, while community groups organise tours to share their stories. Rather than treating wet markets as relics of the past, they see them as a living part of Hong Kong’s heritage.\n\nThe future of wet markets remains uncertain. But preserving them is about more than protecting old buildings. It is about keeping the knowledge, relationships and everyday traditions that give a neighbourhood its heartbeat.",
   },
 ];
-export function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
+export function relabelPartDefaults(
+  value: string,
+  previousLabel: string,
+  nextLabel: string,
+): string {
   const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$" + "&");
   const previous = escape(previousLabel || "A");
   return value
@@ -420,28 +426,31 @@ export function renamePart(part: PaperPart, label: string, settings: PaperSettin
   const custom = new Set(part.customized ?? []);
   const previous = part.label;
   const oldCode = part.code ?? settings.code;
-  const code = custom.has("code")
-    ? oldCode
-    : oldCode.replace(
-        new RegExp(`-${previous.replace(/[.*+?^${}()|[\]\\]/g, "\\$" + "&")}$`, "i"),
-        () => `-${label}`,
-      );
+  const code = custom.has("code") ? oldCode : relabelPartDefaults(oldCode, previous, label);
   return {
     ...part,
     label,
     paperLine: custom.has("paperLine")
-      ? part.paperLine ?? settings.paperLine
+      ? (part.paperLine ?? settings.paperLine)
       : relabelPartDefaults(part.paperLine ?? settings.paperLine, previous, label),
     code,
     footerPrefix: custom.has("footerPrefix")
-      ? part.footerPrefix ?? settings.footerPrefix
+      ? (part.footerPrefix ?? settings.footerPrefix)
       : code !== oldCode
         ? `${code}-`
         : relabelPartDefaults(part.footerPrefix ?? settings.footerPrefix, previous, label),
     endLabel: custom.has("endLabel")
-      ? part.endLabel
-      : relabelPartDefaults(part.endLabel, previous, label),
+      ? (part.endLabel ?? settings.endLabel)
+      : relabelPartDefaults(part.endLabel ?? settings.endLabel, previous, label),
   };
+}
+
+/** Count whichever is further ahead: saved passages or standard Text N dividers. */
+export function partTextCount(part: Pick<PaperPart, "blocks" | "texts">): number {
+  const sectionCount = part.blocks.filter(
+    (block) => block.type === "section" && /^Text\s+\d+$/i.test(block.text.trim()),
+  ).length;
+  return Math.max(part.texts.length, sectionCount);
 }
 
 /** Standard text dividers follow passage order; custom section titles stay untouched. */
@@ -545,7 +554,7 @@ export function defaultSettings(): PaperSettings {
 export function partInstruction(part: PaperPart, numberOffset = 0, startText = 1): string {
   if (part.autoInstruction === false) return part.instruction;
   return readingInstructionText(
-    part.texts.length,
+    partTextCount(part),
     numberOffset + 1,
     part.blocks.filter((block) => block.type !== "section").length,
     part.label || "A",
