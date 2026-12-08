@@ -275,17 +275,16 @@ function Index() {
     let elapsedSeconds = 0;
     let hideTimer: number | undefined;
 
-    // 30s test trigger, stays visible for 60s unless dismissed; change 30 to 45 * 60 for 45 minutes.
     const interval = window.setInterval(() => {
       if (document.hidden) return;
-      elapsedSeconds += 1;
-      if (elapsedSeconds >= 30) {
+      elapsedSeconds += 60;
+      if (elapsedSeconds >= 45 * 60) {
         elapsedSeconds = 0;
         setShowBreakTip(true);
         window.clearTimeout(hideTimer);
         hideTimer = window.setTimeout(() => setShowBreakTip(false), 60_000);
       }
-    }, 1000);
+    }, 60_000);
 
     return () => {
       window.clearInterval(interval);
