@@ -1457,3 +1457,31 @@
   flex-shrink: 0;
   color: var(--paper-ink);
 }
+
+/* 7. Matching 上方選項版面與 Table 首欄標題樣式 */
+.matching-top-choices {
+  padding: 8px 12px;
+  border: 1px solid var(--paper-ink);
+  background: var(--paper);
+}
+.matching-top-items {
+  display: grid;
+  gap: 10px;
+}
+.matching-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.matching-top-num {
+  min-width: 28px;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.matching-top-text {
+  margin-right: 4px;
+}
+.completion-table tbody th {
+  font-weight: bold;
+  background: color-mix(in oklch, var(--paper-ink) 4%, var(--paper));
+}
