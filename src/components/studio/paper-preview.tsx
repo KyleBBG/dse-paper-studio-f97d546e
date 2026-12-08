@@ -96,9 +96,8 @@ export function Question({
                 <div className="cloze-paragraph">
                   {parts.map((part, i) =>
                     part.answer ? (
-                      <span className="cloze-blank" key={i}>
-                        ({roman(part.number)}){" "}
-                        <span className="cloze-answer">{"\u00a0"}</span>
+                      <span className="mc-inline-slot" key={i}>
+                        ({roman(part.number)})
                       </span>
                     ) : (
                       <span key={i}>{part.text}</span>
@@ -113,10 +112,10 @@ export function Question({
                     return (
                       <div className="mc-inline-row" key={idx}>
                         <span className="statement-number">({roman(idx + 1)})</span>
-                        <div className="mc-inline-choices">
+                        <div className="mc-options">
                           {choices.map((letter, cIdx) => (
-                            <div className="mc-inline-choice" key={letter}>
-                              <span className="matching-letter">{letter}</span>
+                            <div className="mc-option" key={letter}>
+                              <span>{letter}</span>
                               <span>{cells[cIdx] ?? ""}</span>
                             </div>
                           ))}
