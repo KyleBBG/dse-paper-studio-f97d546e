@@ -455,6 +455,17 @@ function Header({
   );
 }
 
+function isReadingSubheading(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || /^\[(\d+)\]/.test(trimmed)) return false;
+  if (/^#{1,3}\s+/.test(trimmed)) return true;
+  if (/^[A-Z][A-Z\s&/'-]{2,28}$/.test(trimmed) && !/[.!?]$/.test(trimmed)) return true;
+  if (/^[A-Za-z0-9_.-]+\s+-\s+\d{1,2}\s+[A-Za-z]+(?:\s+\d{1,2}:\d{2})?$/.test(trimmed)) {
+    return true;
+  }
+  return false;
+}
+
 function ReadingLine({ row }: { row: ReadingRow }) {
   if (row.kind === "heading")
     return (
@@ -465,8 +476,10 @@ function ReadingLine({ row }: { row: ReadingRow }) {
     );
   if (row.kind === "gap") return <div className="reading-gap" />;
   const paraMatch = row.text.match(/^\[(\d+)\]\s*(.*)$/);
+  const subheading = !paraMatch && isReadingSubheading(row.text);
+  const cleanText = row.text.replace(/^#{1,3}\s+/, "");
   return (
-    <div className="reading-line">
+    <div className={`reading-line${subheading ? " reading-subheading" : ""}`}>
       <span className="reading-line-number">{visibleLineNumber(row.line)}</span>
       <span className="reading-line-text">
         {paraMatch ? (
@@ -474,7 +487,7 @@ function ReadingLine({ row }: { row: ReadingRow }) {
             <span className="reading-para-num">[{paraMatch[1]}]</span> {paraMatch[2]}
           </>
         ) : (
-          row.text
+          cleanText
         )}
       </span>
     </div>
@@ -535,8 +548,8 @@ export function PaperPreview({
       setPages(
         packPages(
           heights,
-          reading ? 866 : 730,
-          reading ? 900 : 900,
+          reading ? 830 : 730,
+          reading ? 865 : 900,
           reading
             ? undefined
             : (index) => numbered[index]?.block.type === "section" && index < heights.length - 1,
@@ -583,16 +596,15 @@ export function PaperPreview({
                   <div className="reading-part-banner">
                     <div className="reading-part-title">PART {badge}</div>
                     <div className="reading-part-instruction">
-                      {settings.readingInstruction ||
-                        (settings.autoInstruction
-                          ? readingInstructionText(
-                              partTextCount({ texts, blocks }),
-                              numberOffset + 1,
-                              blocks.filter((b) => b.type !== "section").length,
-                              badge,
-                              textNumberOffset,
-                            )
-                          : settings.instruction)}
+                      {settings.autoInstruction
+                        ? readingInstructionText(
+                            partTextCount({ texts, blocks }),
+                            numberOffset + 1,
+                            blocks.filter((b) => b.type !== "section").length,
+                            badge,
+                            textNumberOffset,
+                          )
+                        : settings.instruction}
                     </div>
                   </div>
                 )}
@@ -600,6 +612,14 @@ export function PaperPreview({
                   const row = rows[index];
                   return row ? <ReadingLine key={index} row={row} /> : null;
                 })}
+                {pageIndex === pages.length - 1 && (
+                  <div className="end-part reading-end-part">
+                    <div>END OF READING PASSAGE FOR PART {badge}</div>
+                    {Boolean(showEndOfPaper) && isLastPart && (
+                      <div className="end-paper">END OF READING PASSAGE</div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="qa-page-body">
