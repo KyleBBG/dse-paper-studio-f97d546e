@@ -44,6 +44,7 @@ import {
   type BlockType,
   type Choice,
   type MatchingLayout,
+  type McMode,
   type PaperPart,
   type PaperSettings,
   type ReadingText,
@@ -73,20 +74,61 @@ const blockIcons: Record<BlockType, typeof AlignLeft> = {
   table: Table2,
 };
 
-const INLINE_MC_PRESET_TEXT =
+const SUMMARY_MC_LABEL = "Summary MC (e.g. [A], [B] for __(i)__, __(ii)__ blanks)";
+const SUMMARY_MC_PRESET_TEXT =
   "Complete the summary of paragraphs 1 by selecting the best option from the choices below.\nSkateboarding first became an Olympic sport at the Tokyo 2020 Olympics, and the spectators [B]. As a result, the sport [C] at the Paris Olympics in 2024.";
-const INLINE_MC_PRESET_OPTIONS = [
+const SUMMARY_MC_PRESET_OPTIONS = [
   "made it popular | loved it | were shocked | responded negatively",
   "became more important | was more popular | appeared again | received attention",
 ];
+const TICK_BOX_PRESET_TEXT =
+  "According to paragraphs 4–6, which THREE statements are correct? Put a tick (✓) next to each of the three statements that are correct. Tick THREE boxes only.";
+const TICK_BOX_PRESET_OPTIONS = () => [
+  {
+    id: crypto.randomUUID(),
+    text: "Captive animals can develop mental health issues.",
+    checked: true,
+  },
+  {
+    id: crypto.randomUUID(),
+    text: "Captive animals do not engage in natural play.",
+    checked: false,
+  },
+  {
+    id: crypto.randomUUID(),
+    text: "Captive animals come to be viewed as inferior to humans.",
+    checked: true,
+  },
+  {
+    id: crypto.randomUUID(),
+    text: "Captive animals require expensive food and medicine.",
+    checked: false,
+  },
+  {
+    id: crypto.randomUUID(),
+    text: "Captive animals cannot perform natural behaviours.",
+    checked: true,
+  },
+];
+
+function resolveMcMode(block: Block): McMode {
+  if (block.mcMode) return block.mcMode;
+  return block.mcInline ? "summary" : "single";
+}
 
 function blockSummary(block: Block): string {
   const firstLine = block.text.split("\n")[0]?.trim() || "";
   const marksTag = block.marks > 0 ? `(${block.marks}m)` : "";
   if (block.type === "mc") {
-    if (block.mcInline) {
+    const mode = resolveMcMode(block);
+    if (mode === "summary") {
       const blanks = parseAnswers(block.text);
-      return `${marksTag} [Inline] ${blanks} ${blanks === 1 ? "blank" : "blanks"} · ${firstLine}`.trim();
+      return `${marksTag} [${SUMMARY_MC_LABEL}] ${blanks} ${blanks === 1 ? "blank" : "blanks"} · ${firstLine}`.trim();
+    }
+    if (mode === "tick") {
+      const items = block.tickOptions ?? [];
+      const ticked = items.filter((t) => t.checked).length;
+      return `${marksTag} [Tick boxes] ${ticked}/${items.length} ticked · ${firstLine}`.trim();
     }
     return `${marksTag} ${firstLine} · Ans: ${block.correct}`.trim();
   }
@@ -646,6 +688,7 @@ export function Editor({
             ).map(({ block, number }, index) => {
               const expanded = open === block.id;
               const Icon = blockIcons[block.type];
+              const mcMode = block.type === "mc" ? resolveMcMode(block) : "single";
               return (
                 <div className={`block-card${expanded ? " is-open" : ""}`} key={block.id}>
                   <div className="block-bar">
@@ -722,7 +765,7 @@ export function Editor({
                             ? "Section title"
                             : block.type === "cloze" ||
                                 block.type === "table" ||
-                                (block.type === "mc" && block.mcInline)
+                                (block.type === "mc" && mcMode === "summary")
                               ? "Question and summary"
                               : "Question"
                         }
@@ -738,15 +781,15 @@ export function Editor({
                             rows={
                               block.type === "cloze" ||
                               block.type === "table" ||
-                              (block.type === "mc" && block.mcInline)
+                              (block.type === "mc" && mcMode === "summary")
                                 ? 6
                                 : 3
                             }
                             placeholder={
                               block.type === "cloze"
                                 ? "Complete the summary below.\nWrap each answer in [square brackets], e.g. Hong Kong’s [wet markets]..."
-                                : block.type === "mc" && block.mcInline
-                                  ? "Complete the summary below by selecting the best option.\nA video watched by five million [B] within one week..."
+                                : block.type === "mc" && mcMode === "summary"
+                                  ? "Complete the summary below by selecting the best option.\nSkateboarding first became an Olympic sport, and spectators [B]..."
                                   : "Enter the question prompt here..."
                             }
                             value={block.text}
@@ -836,32 +879,51 @@ export function Editor({
                       )}
                       {block.type === "mc" && (
                         <>
-                          <label className="marks-option">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(block.mcInline)}
+                          <Field label="MC format">
+                            <select
+                              value={mcMode}
                               onChange={(e) => {
-                                const checked = e.target.checked;
-                                const patch: Partial<Block> = { mcInline: checked };
-                                if (checked) {
-                                  const alreadyInlineText = parseAnswers(block.text) > 0;
-                                  const alreadyInlineOptions = block.options.some((opt) =>
+                                const nextMode = e.target.value as McMode;
+                                const patch: Partial<Block> = {
+                                  mcMode: nextMode,
+                                  mcInline: nextMode === "summary",
+                                };
+                                if (nextMode === "summary") {
+                                  const alreadySummaryText = parseAnswers(block.text) > 0;
+                                  const alreadySummaryOptions = block.options.some((opt) =>
                                     opt.includes("|"),
                                   );
-                                  if (!alreadyInlineText) {
-                                    patch.text = INLINE_MC_PRESET_TEXT;
+                                  if (!alreadySummaryText) {
+                                    patch.text = SUMMARY_MC_PRESET_TEXT;
                                   }
-                                  if (!alreadyInlineOptions) {
-                                    patch.options = [...INLINE_MC_PRESET_OPTIONS];
+                                  if (!alreadySummaryOptions) {
+                                    patch.options = [...SUMMARY_MC_PRESET_OPTIONS];
                                     patch.marks = Math.max(block.marks, 2);
+                                  }
+                                } else if (nextMode === "tick") {
+                                  if (
+                                    !block.text.trim() ||
+                                    block.text.trim() === "Enter your question here." ||
+                                    parseAnswers(block.text) > 0
+                                  ) {
+                                    patch.text = TICK_BOX_PRESET_TEXT;
+                                  }
+                                  if (!block.tickOptions || block.tickOptions.length === 0) {
+                                    patch.tickOptions = TICK_BOX_PRESET_OPTIONS();
+                                    patch.marks = Math.max(block.marks, 3);
                                   }
                                 }
                                 update(block.id, patch);
                               }}
-                            />
-                            Inline blanks MC (e.g. [A], [B] inside summary)
-                          </label>
-                          {block.mcInline ? (
+                            >
+                              <option value="single">Single choice (A–D)</option>
+                              <option value="summary">{SUMMARY_MC_LABEL}</option>
+                              <option value="tick">
+                                Tick-box multi-select (e.g. Tick THREE boxes only)
+                              </option>
+                            </select>
+                          </Field>
+                          {mcMode === "summary" && (
                             <>
                               <p className="text-[11px] text-muted-foreground">
                                 Tip: Put [A], [B], [C] or [D] in the summary above for each blank,
@@ -883,7 +945,79 @@ export function Editor({
                                 />
                               </Field>
                             </>
-                          ) : (
+                          )}
+                          {mcMode === "tick" &&
+                            (() => {
+                              const items = block.tickOptions ?? [];
+                              return (
+                                <>
+                                  <div className="field">
+                                    <span>Statements (tick correct boxes)</span>
+                                  </div>
+                                  {items.map((item, i) => (
+                                    <div className="table-row-editor" key={item.id}>
+                                      <input
+                                        type="checkbox"
+                                        aria-label={`Correct statement ${i + 1}`}
+                                        checked={item.checked}
+                                        onChange={(e) =>
+                                          update(block.id, {
+                                            tickOptions: items.map((t) =>
+                                              t.id === item.id
+                                                ? { ...t, checked: e.target.checked }
+                                                : t,
+                                            ),
+                                          })
+                                        }
+                                      />
+                                      <Input
+                                        aria-label={`Statement ${i + 1}`}
+                                        placeholder={`Statement ${i + 1}...`}
+                                        value={item.text}
+                                        onChange={(e) =>
+                                          update(block.id, {
+                                            tickOptions: items.map((t) =>
+                                              t.id === item.id
+                                                ? { ...t, text: e.target.value }
+                                                : t,
+                                            ),
+                                          })
+                                        }
+                                      />
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-6"
+                                        title="Delete statement"
+                                        onClick={() =>
+                                          update(block.id, {
+                                            tickOptions: items.filter((t) => t.id !== item.id),
+                                          })
+                                        }
+                                      >
+                                        <Trash2 size={12} />
+                                      </Button>
+                                    </div>
+                                  ))}
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      update(block.id, {
+                                        tickOptions: [
+                                          ...items,
+                                          { id: crypto.randomUUID(), text: "", checked: false },
+                                        ],
+                                      })
+                                    }
+                                  >
+                                    <Plus />
+                                    Add statement
+                                  </Button>
+                                </>
+                              );
+                            })()}
+                          {mcMode === "single" && (
                             <>
                               <div className="options-editor">
                                 {block.options.slice(0, 4).map((option, i) => (
