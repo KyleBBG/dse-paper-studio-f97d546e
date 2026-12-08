@@ -72,6 +72,34 @@ const blockIcons: Record<BlockType, typeof AlignLeft> = {
   table: Table2,
 };
 
+function blockSummary(block: Block): string {
+  const firstLine = block.text.split("\n")[0]?.trim() || "";
+  const marksTag = block.marks > 0 ? `(${block.marks}m)` : "";
+  if (block.type === "mc") {
+    return `${marksTag} ${firstLine} · Ans: ${block.correct}`.trim();
+  }
+  if (block.type === "tf") {
+    const ans = block.statements.map((s) => s.answer).join(", ");
+    return `${marksTag} ${block.statements.length} statements${ans ? ` (${ans})` : ""}`.trim();
+  }
+  if (block.type === "cloze") {
+    const blanks = parseAnswers(block.text);
+    return `${marksTag} ${blanks} ${blanks === 1 ? "blank" : "blanks"} · ${firstLine}`.trim();
+  }
+  if (block.type === "proof") {
+    const items = block.proofRows.filter((r) => !r.example).length;
+    return `${marksTag} ${items} ${items === 1 ? "item" : "items"} · ${firstLine}`.trim();
+  }
+  if (block.type === "matching") {
+    const items = block.matchingPairs.filter((p) => !p.example).length;
+    return `${marksTag} ${items} ${items === 1 ? "item" : "items"} · ${firstLine}`.trim();
+  }
+  if (block.type === "table") {
+    return `${marksTag} ${block.tableRows.length} rows × ${block.tableHead.length || block.tableRows[0]?.cells.length || 0} cols`.trim();
+  }
+  return `${marksTag} ${firstLine}`.trim();
+}
+
 export function Editor({
   blocks,
   setBlocks,
@@ -139,14 +167,6 @@ export function Editor({
     }
   };
 
-  const toggleAllBlocks = () => {
-    if (open === "") {
-      setOpen(blocks[0]?.id ?? "");
-    } else {
-      setOpen("");
-    }
-  };
-
   const update = (id: string, patch: Partial<Block>) =>
     setBlocks(blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)));
 
@@ -190,6 +210,7 @@ export function Editor({
 
   const questionCount = blocks.filter((b) => b.type !== "section").length;
   const sectionCount = blocks.filter((b) => b.type === "section").length;
+  const hasOpenBlock = Boolean(open) && blocks.some((b) => b.id === open);
 
   return (
     <aside className="editor-panel">
@@ -535,13 +556,13 @@ export function Editor({
           <span>{reading ? "READING TEXTS" : "QUESTION BLOCKS"}</span>
           <span className="flex items-center gap-2">
             <span>{reading ? texts.length : blocks.length} blocks</span>
-            {!reading && blocks.length > 0 && (
+            {!reading && hasOpenBlock && (
               <button
                 type="button"
                 className="text-[11px] text-primary hover:underline cursor-pointer"
-                onClick={toggleAllBlocks}
+                onClick={() => setOpen("")}
               >
-                {open === "" ? "Expand 1st" : "Collapse all"}
+                Collapse all
               </button>
             )}
           </span>
@@ -1335,7 +1356,7 @@ export function Editor({
                     </div>
                   ) : (
                     block.type !== "section" && (
-                      <div className="block-summary">{block.text.split("\n")[0]}</div>
+                      <div className="block-summary">{blockSummary(block)}</div>
                     )
                   )}
                 </div>
