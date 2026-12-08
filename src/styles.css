@@ -1518,3 +1518,37 @@
   align-content: end;
   padding-bottom: 2px;
 }
+
+/* 9. Tick-box 多選方格題（Tick THREE boxes only） */
+.tick-grid {
+  margin-left: 26px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+}
+.tick-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+.exam-tickbox {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--paper-ink);
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+}
+.exam-tickbox.correct {
+  border-color: var(--answer);
+  color: var(--answer);
+  background: color-mix(in oklch, var(--answer) 16%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--answer) 40%, var(--paper));
+  font-weight: bold;
+}
