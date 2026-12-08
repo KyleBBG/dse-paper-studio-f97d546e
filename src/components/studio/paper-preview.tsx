@@ -361,10 +361,11 @@ export function PaperPreview({
   showEndOfPaper?: boolean;
 }) {
   const measured = useRef<HTMLDivElement>(null);
-  const [pages, setPages] = useState<number[][]>([blocks.map((_, i) => i)]);
-  const [rows, setRows] = useState<ReadingRow[]>(() =>
-    readingRows(texts, (s) => s.length * 6.7, 627, textNumberOffset),
-  );
+  const initialRows = readingRows(texts, (s) => s.length * 6.7, 627, textNumberOffset);
+  const [pages, setPages] = useState<number[][]>(() => [
+    (reading ? initialRows : blocks).map((_, i) => i),
+  ]);
+  const [rows, setRows] = useState<ReadingRow[]>(initialRows);
   const numbered = numberBlocks(numberTextSections(blocks, textNumberOffset));
   const marks = blocks.reduce((sum, b) => sum + b.marks, 0);
   const badge = partLabel || settings.partLabel;
