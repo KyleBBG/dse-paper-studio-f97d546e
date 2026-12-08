@@ -139,6 +139,14 @@ export function Editor({
     }
   };
 
+  const toggleAllBlocks = () => {
+    if (open === "") {
+      setOpen(blocks[0]?.id ?? "");
+    } else {
+      setOpen("");
+    }
+  };
+
   const update = (id: string, patch: Partial<Block>) =>
     setBlocks(blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)));
 
@@ -525,7 +533,18 @@ export function Editor({
         )}
         <div className="blocks-label">
           <span>{reading ? "READING TEXTS" : "QUESTION BLOCKS"}</span>
-          <span>{reading ? texts.length : blocks.length} blocks</span>
+          <span className="flex items-center gap-2">
+            <span>{reading ? texts.length : blocks.length} blocks</span>
+            {!reading && blocks.length > 0 && (
+              <button
+                type="button"
+                className="text-[11px] text-primary hover:underline cursor-pointer"
+                onClick={toggleAllBlocks}
+              >
+                {open === "" ? "Expand 1st" : "Collapse all"}
+              </button>
+            )}
+          </span>
         </div>
         {reading
           ? texts.map((text, index) => {
@@ -604,7 +623,7 @@ export function Editor({
                       aria-expanded={expanded}
                       aria-label={`Edit ${block.type === "section" ? block.text : `question ${number}`}`}
                     >
-                      <span className="question-chip">
+                      <span className="question-chip" data-type={block.type}>
                         {block.type === "section" ? <Icon size={12} /> : `Q${number}`}
                       </span>
                       <span className="block-kind">
