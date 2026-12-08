@@ -194,7 +194,50 @@ export function Question({
             "",
             "Answer",
           ];
+          const layout = block.matchingLayout ?? "bottom";
           let romanIndex = 0;
+
+          if (layout === "top") {
+            return (
+              <div className="matching-layout matching-top-layout">
+                <div className="matching-comments matching-top-choices">
+                  {block.matchingChoices.map((choice, i) => (
+                    <div className="matching-comment" key={i}>
+                      <span className="matching-letter">{matchLetters[i]}.</span>
+                      <span>{choice}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="matching-top-items">
+                  {block.matchingPairs.map((pair) => {
+                    const indexLabel = pair.example
+                      ? ""
+                      : pair.label?.trim() || `(${roman(++romanIndex)})`;
+                    const answerValue = pair.example
+                      ? pair.answer
+                        ? `${pair.answer} (example)`
+                        : "(example)"
+                      : teacher && pair.answer
+                        ? pair.answer
+                        : "\u00a0";
+                    const showAnswerStyle = pair.example || (teacher && Boolean(pair.answer));
+                    return (
+                      <div className="matching-top-row" key={pair.id}>
+                        <span className="matching-top-num">{indexLabel}</span>
+                        {pair.item && <span className="matching-top-text">{pair.item}</span>}
+                        <span
+                          className={`cloze-answer matching-top-slot${showAnswerStyle ? " model-answer" : ""}`}
+                        >
+                          {answerValue}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          }
+
           return (
             <div className="matching-layout">
               <table className="matching-table">
@@ -240,6 +283,7 @@ export function Question({
       {block.type === "table" &&
         (() => {
           let blankIndex = 0;
+          const useRowHeader = Boolean(block.tableRowHeader);
           return (
             <table className="completion-table">
               {block.tableHead.length > 0 && (
@@ -254,24 +298,27 @@ export function Question({
               <tbody>
                 {block.tableRows.map((row) => (
                   <tr key={row.id}>
-                    {row.cells.map((cell) => (
-                      <td key={cell.id}>
-                        {parseTable(cell.text).map((part, i) => {
-                          if (!part.answer) {
-                            return <span key={i}>{part.text}</span>;
-                          }
-                          blankIndex += 1;
-                          return (
-                            <span className="cloze-blank" key={i}>
-                              ({roman(blankIndex)}){" "}
-                              <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
-                                {teacher ? part.text : "\u00a0"}
+                    {row.cells.map((cell, cellIdx) => {
+                      const CellTag = useRowHeader && cellIdx === 0 ? "th" : "td";
+                      return (
+                        <CellTag key={cell.id}>
+                          {parseTable(cell.text).map((part, i) => {
+                            if (!part.answer) {
+                              return <span key={i}>{part.text}</span>;
+                            }
+                            blankIndex += 1;
+                            return (
+                              <span className="cloze-blank" key={i}>
+                                ({roman(blankIndex)}){" "}
+                                <span className={`cloze-answer${teacher ? " model-answer" : ""}`}>
+                                  {teacher ? part.text : "\u00a0"}
+                                </span>
                               </span>
-                            </span>
-                          );
-                        })}
-                      </td>
-                    ))}
+                            );
+                          })}
+                        </CellTag>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
