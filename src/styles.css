@@ -1489,26 +1489,32 @@
   background: color-mix(in oklch, var(--paper-ink) 4%, var(--paper));
 }
 
-/* 8. 段落內多空格 MC 樣式 */
+/* 8. 段落內多空格 MC 樣式（對齊真實試卷：__(i)__ + 垂直 A–D 選項 + 右下 A B C D 圈） */
+.mc-inline-slot {
+  display: inline-block;
+  border-bottom: 1px solid var(--paper-ink);
+  min-width: 56px;
+  padding: 0 12px;
+  text-align: center;
+  line-height: 1.25;
+  margin: 0 3px;
+}
 .mc-inline-rows {
   margin-left: 26px;
-  margin-top: 12px;
+  margin-top: 14px;
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 .mc-inline-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
 }
-.mc-inline-choices {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 16px;
+.mc-inline-row .statement-number {
+  padding-top: 1px;
 }
-.mc-inline-choice {
-  display: flex;
-  gap: 8px;
+.mc-inline-row .mc-grid {
+  align-content: end;
+  padding-bottom: 2px;
 }
