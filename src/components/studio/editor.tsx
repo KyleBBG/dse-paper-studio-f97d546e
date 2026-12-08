@@ -77,6 +77,10 @@ function blockSummary(block: Block): string {
   const firstLine = block.text.split("\n")[0]?.trim() || "";
   const marksTag = block.marks > 0 ? `(${block.marks}m)` : "";
   if (block.type === "mc") {
+    if (block.mcInline) {
+      const blanks = parseAnswers(block.text);
+      return `${marksTag} [Inline] ${blanks} ${blanks === 1 ? "blank" : "blanks"} · ${firstLine}`.trim();
+    }
     return `${marksTag} ${firstLine} · Ans: ${block.correct}`.trim();
   }
   if (block.type === "tf") {
@@ -709,7 +713,9 @@ export function Editor({
                         label={
                           block.type === "section"
                             ? "Section title"
-                            : block.type === "cloze" || block.type === "table"
+                            : block.type === "cloze" ||
+                                block.type === "table" ||
+                                (block.type === "mc" && block.mcInline)
                               ? "Question and summary"
                               : "Question"
                         }
@@ -722,11 +728,19 @@ export function Editor({
                           />
                         ) : (
                           <Textarea
-                            rows={block.type === "cloze" || block.type === "table" ? 6 : 3}
+                            rows={
+                              block.type === "cloze" ||
+                              block.type === "table" ||
+                              (block.type === "mc" && block.mcInline)
+                                ? 6
+                                : 3
+                            }
                             placeholder={
                               block.type === "cloze"
                                 ? "Complete the summary below.\nWrap each answer in [square brackets], e.g. Hong Kong’s [wet markets]..."
-                                : "Enter the question prompt here..."
+                                : block.type === "mc" && block.mcInline
+                                  ? "Complete the summary below by selecting the best option.\nA video watched by five million [B] within one week..."
+                                  : "Enter the question prompt here..."
                             }
                             value={block.text}
                             onChange={(e) => update(block.id, { text: e.target.value })}
@@ -815,38 +829,74 @@ export function Editor({
                       )}
                       {block.type === "mc" && (
                         <>
-                          <div className="options-editor">
-                            {block.options.map((option, i) => (
-                              <label className="option-field" key={i}>
-                                <span className="option-letter">{choices[i]}</span>
-                                <Input
-                                  placeholder={`Choice ${choices[i]}...`}
-                                  value={option}
-                                  aria-label={`Option ${choices[i]}`}
+                          <label className="marks-option">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(block.mcInline)}
+                              onChange={(e) =>
+                                update(block.id, { mcInline: e.target.checked })
+                              }
+                            />
+                            Inline blanks MC (e.g. [A], [B] inside summary)
+                          </label>
+                          {block.mcInline ? (
+                            <>
+                              <p className="text-[11px] text-muted-foreground">
+                                Tip: Put [A], [B], [C] or [D] in the summary above for each blank,
+                                then write each blank’s 4 choices below (one line per blank, separated
+                                by |).
+                              </p>
+                              <Field label="Choices per blank (one line per blank: A | B | C | D)">
+                                <Textarea
+                                  rows={4}
+                                  placeholder={
+                                    "influencers | viewers | teenagers | personalities\nshared | enjoyed | targeted | tailored"
+                                  }
+                                  value={block.options.join("\n")}
                                   onChange={(e) =>
                                     update(block.id, {
-                                      options: block.options.map((v, j) =>
-                                        i === j ? e.target.value : v,
-                                      ),
+                                      options: e.target.value.split("\n"),
                                     })
                                   }
                                 />
-                              </label>
-                            ))}
-                          </div>
-                          <Field label="Correct answer">
-                            <select
-                              className="answer-field"
-                              value={block.correct}
-                              onChange={(e) =>
-                                update(block.id, { correct: e.target.value as Choice })
-                              }
-                            >
-                              {choices.map((c) => (
-                                <option key={c}>{c}</option>
-                              ))}
-                            </select>
-                          </Field>
+                              </Field>
+                            </>
+                          ) : (
+                            <>
+                              <div className="options-editor">
+                                {block.options.slice(0, 4).map((option, i) => (
+                                  <label className="option-field" key={i}>
+                                    <span className="option-letter">{choices[i]}</span>
+                                    <Input
+                                      placeholder={`Choice ${choices[i]}...`}
+                                      value={option}
+                                      aria-label={`Option ${choices[i]}`}
+                                      onChange={(e) =>
+                                        update(block.id, {
+                                          options: block.options.map((v, j) =>
+                                            i === j ? e.target.value : v,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                  </label>
+                                ))}
+                              </div>
+                              <Field label="Correct answer">
+                                <select
+                                  className="answer-field"
+                                  value={block.correct}
+                                  onChange={(e) =>
+                                    update(block.id, { correct: e.target.value as Choice })
+                                  }
+                                >
+                                  {choices.map((c) => (
+                                    <option key={c}>{c}</option>
+                                  ))}
+                                </select>
+                              </Field>
+                            </>
+                          )}
                         </>
                       )}
                       {block.type === "tf" && (
