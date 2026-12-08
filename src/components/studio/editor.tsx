@@ -31,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  addLabels,
   answerLines,
   choices,
   createBlock,
@@ -72,17 +71,6 @@ const blockIcons: Record<BlockType, typeof AlignLeft> = {
   matching: ListPlus,
   table: Table2,
 };
-
-const addOrder: BlockType[] = [
-  "short",
-  "mc",
-  "tf",
-  "cloze",
-  "proof",
-  "matching",
-  "table",
-  "section",
-];
 
 export function Editor({
   blocks,
@@ -145,8 +133,6 @@ export function Editor({
     if (onRenamePart) {
       onRenamePart(index, nextLabel);
       return;
-    } else if (parts[index]) {
-      parts[index] = { ...parts[index]!, label: nextLabel };
     }
     if (index === safeIndex) {
       setSettings({ ...settings, partLabel: nextLabel });
@@ -234,7 +220,10 @@ export function Editor({
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  setTexts([...texts, { id: crypto.randomUUID(), title: "Untitled passage", body: "" }])
+                  setTexts([
+                    ...texts,
+                    { id: crypto.randomUUID(), title: "Untitled passage", body: "" },
+                  ])
                 }
               >
                 <Plus size={12} />
@@ -314,7 +303,11 @@ export function Editor({
                     tabIndex={0}
                     className="part-remove"
                     data-confirm={confirmRemove === part.id || undefined}
-                    title={confirmRemove === part.id ? "Click again to delete" : `Remove part ${part.label}`}
+                    title={
+                      confirmRemove === part.id
+                        ? "Click again to delete"
+                        : `Remove part ${part.label}`
+                    }
                     aria-label={
                       confirmRemove === part.id
                         ? `Confirm remove part ${part.label}`
@@ -460,7 +453,10 @@ export function Editor({
                   min={1}
                   value={settings.startPage}
                   onChange={(e) =>
-                    setSettings({ ...settings, startPage: Math.max(1, Number(e.target.value) || 1) })
+                    setSettings({
+                      ...settings,
+                      startPage: Math.max(1, Number(e.target.value) || 1),
+                    })
                   }
                 />
               </Field>
@@ -535,64 +531,66 @@ export function Editor({
           ? texts.map((text, index) => {
               const textLabel = (textNumberOffsets?.[safeIndex] ?? 1) + index;
               return (
-              <div className="block-card is-open" key={text.id}>
-                <div className="block-bar">
-                  <GripVertical className="block-grip" size={14} />
-                  <span className="question-chip">T{textLabel}</span>
-                  <strong className="flex-1 text-xs">Text {textLabel}</strong>
-                  <div className="block-actions">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Move text up"
-                      aria-label={`Move Text ${textLabel} up`}
-                      disabled={index === 0}
-                      onClick={() => moveText(index, -1)}
-                    >
-                      <ArrowUp />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Move text down"
-                      aria-label={`Move Text ${textLabel} down`}
-                      disabled={index === texts.length - 1}
-                      onClick={() => moveText(index, 1)}
-                    >
-                      <ArrowDown />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Delete text"
-                      aria-label={`Delete Text ${textLabel}`}
-                      onClick={() => setTexts(texts.filter((t) => t.id !== text.id))}
-                    >
-                      <Trash2 />
-                    </Button>
+                <div className="block-card is-open" key={text.id}>
+                  <div className="block-bar">
+                    <GripVertical className="block-grip" size={14} />
+                    <span className="question-chip">T{textLabel}</span>
+                    <strong className="flex-1 text-xs">Text {textLabel}</strong>
+                    <div className="block-actions">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Move text up"
+                        aria-label={`Move Text ${textLabel} up`}
+                        disabled={index === 0}
+                        onClick={() => moveText(index, -1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Move text down"
+                        aria-label={`Move Text ${textLabel} down`}
+                        disabled={index === texts.length - 1}
+                        onClick={() => moveText(index, 1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Delete text"
+                        aria-label={`Delete Text ${textLabel}`}
+                        onClick={() => setTexts(texts.filter((t) => t.id !== text.id))}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="block-body">
+                    <Field label="Headline">
+                      <Input
+                        placeholder="e.g. The heartbeat of a neighbourhood"
+                        value={text.title}
+                        onChange={(e) => changeText(text.id, { title: e.target.value })}
+                      />
+                    </Field>
+                    <Field label="Passage">
+                      <Textarea
+                        rows={15}
+                        placeholder="Paste or write the reading passage here. Separate paragraphs with a blank line..."
+                        value={text.body}
+                        onChange={(e) => changeText(text.id, { body: e.target.value })}
+                      />
+                    </Field>
                   </div>
                 </div>
-                <div className="block-body">
-                  <Field label="Headline">
-                    <Input
-                      placeholder="e.g. The heartbeat of a neighbourhood"
-                      value={text.title}
-                      onChange={(e) => changeText(text.id, { title: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="Passage">
-                    <Textarea
-                      rows={15}
-                      placeholder="Paste or write the reading passage here. Separate paragraphs with a blank line..."
-                      value={text.body}
-                      onChange={(e) => changeText(text.id, { body: e.target.value })}
-                    />
-                  </Field>
-                </div>
-              </div>
               );
             })
-          : numberBlocks(numberTextSections(blocks, textNumberOffsets?.[safeIndex] ?? 1)).map(({ block, number }, index) => {
+          : numberBlocks(
+              numberTextSections(blocks, textNumberOffsets?.[safeIndex] ?? 1),
+            ).map(({ block, number }, index) => {
               const expanded = open === block.id;
               const Icon = blockIcons[block.type];
               return (
@@ -695,7 +693,8 @@ export function Editor({
                       </Field>
                       {block.type === "cloze" && (
                         <p className="text-[11px] text-muted-foreground">
-                          Tip: Wrap answers in [square brackets] (e.g. [heritage]) to create numbered blanks automatically.
+                          Tip: Wrap answers in [square brackets] (e.g. [heritage]) to create
+                          numbered blanks automatically.
                         </p>
                       )}
                       {block.type !== "section" && (
@@ -815,7 +814,9 @@ export function Editor({
                                 onChange={(e) =>
                                   update(block.id, {
                                     statements: block.statements.map((t) =>
-                                      t.id === s.id ? { ...t, answer: e.target.value as Truth } : t,
+                                      t.id === s.id
+                                        ? { ...t, answer: e.target.value as Truth }
+                                        : t,
                                     ),
                                   })
                                 }
@@ -890,7 +891,8 @@ export function Editor({
                                 <span>Proofreading rows</span>
                               </div>
                               <p className="text-[11px] text-muted-foreground">
-                                Tip: Enter a line containing one mistake and its correction. Tick “ex.” for a worked sample row (0 marks).
+                                Tip: Enter a line containing one mistake and its correction. Tick
+                                “ex.” for a worked sample row (0 marks).
                               </p>
                               {block.proofRows.map((row, i) => (
                                 <div className="table-row-editor" key={row.id}>
@@ -929,7 +931,9 @@ export function Editor({
                                       onChange={(e) =>
                                         update(block.id, {
                                           proofRows: block.proofRows.map((r) =>
-                                            r.id === row.id ? { ...r, example: e.target.checked } : r,
+                                            r.id === row.id
+                                              ? { ...r, example: e.target.checked }
+                                              : r,
                                           ),
                                         })
                                       }
@@ -977,7 +981,11 @@ export function Editor({
                         })()}
                       {block.type === "matching" &&
                         (() => {
-                          const [m0, m1, m2] = block.matchingHead ?? ["Person / Group", "", "Answer"];
+                          const [m0, m1, m2] = block.matchingHead ?? [
+                            "Person / Group",
+                            "",
+                            "Answer",
+                          ];
                           const setMatchingHead = (idx: 0 | 1 | 2, val: string) => {
                             const next: [string, string, string] = [m0, m1, m2];
                             next[idx] = val;
@@ -1048,7 +1056,9 @@ export function Editor({
                                       onChange={(e) =>
                                         update(block.id, {
                                           matchingPairs: block.matchingPairs.map((p) =>
-                                            p.id === pair.id ? { ...p, example: e.target.checked } : p,
+                                            p.id === pair.id
+                                              ? { ...p, example: e.target.checked }
+                                              : p,
                                           ),
                                         })
                                       }
@@ -1094,7 +1104,12 @@ export function Editor({
                                   Add item
                                 </Button>
                                 <span className="text-[10px] text-muted-foreground">
-                                  Letters A–{matchLetters[Math.max(0, block.matchingChoices.length - 1)]}
+                                  Letters A–
+                                  {
+                                    matchLetters[
+                                      Math.max(0, block.matchingChoices.length - 1)
+                                    ]
+                                  }
                                 </span>
                               </div>
                               <Field label="Comment choices (one per line, A–G)">
@@ -1123,7 +1138,10 @@ export function Editor({
                             const currentHead =
                               block.tableHead.length > 0
                                 ? [...block.tableHead]
-                                : Array.from({ length: colCount }, (_, idx) => `Column ${idx + 1}`);
+                                : Array.from(
+                                    { length: colCount },
+                                    (_, idx) => `Column ${idx + 1}`,
+                                  );
                             const nextHead =
                               target > currentHead.length
                                 ? [
@@ -1305,13 +1323,16 @@ export function Editor({
               );
             })}
       </div>
-<div className="editor-bottom">
+      <div className="editor-bottom">
         {reading ? (
           <Button
             variant="outline"
             className="w-full"
             onClick={() =>
-              setTexts([...texts, { id: crypto.randomUUID(), title: "Untitled passage", body: "" }])
+              setTexts([
+                ...texts,
+                { id: crypto.randomUUID(), title: "Untitled passage", body: "" },
+              ])
             }
           >
             <Plus />
