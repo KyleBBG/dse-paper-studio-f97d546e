@@ -324,9 +324,7 @@ export function Question({
                 </thead>
                 <tbody>
                   {block.matchingPairs.map((pair) => {
-                    const numLabel = pair.example
-                      ? ""
-                      : pair.label?.trim() || `(${roman(++romanIndex)})`;
+                    const numLabel = pair.example ? "" : `(${roman(++romanIndex)})`;
                     const answerText = pair.example
                       ? pair.answer
                         ? `${pair.answer} (example)`
@@ -471,7 +469,7 @@ function ReadingLine({ row }: { row: ReadingRow }) {
     return (
       <div className="reading-headline">
         <div className="reading-text-label">Text {row.textNumber}</div>
-        {row.title}
+        <span className="reading-headline-title">{row.title}</span>
       </div>
     );
   if (row.kind === "gap") return <div className="reading-gap" />;
@@ -616,7 +614,7 @@ export function PaperPreview({
                   <div className="end-part reading-end-part">
                     <div>END OF READING PASSAGE FOR PART {badge}</div>
                     {Boolean(showEndOfPaper) && isLastPart && (
-                      <div className="end-paper">END OF READING PASSAGE</div>
+                      <div className="end-paper">END OF READING PASSAGES</div>
                     )}
                   </div>
                 )}
