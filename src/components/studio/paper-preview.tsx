@@ -32,17 +32,20 @@ export function Question({
 }) {
   if (block.type === "section") return <div className="paper-section">{block.text}</div>;
   const [clozePrompt, ...clozeBody] = block.text.split("\n");
+  const hasInlineBody =
+    block.type === "cloze" || block.type === "table" || (block.type === "mc" && block.mcInline);
+
   return (
     <div className="paper-question">
       <div className="question-prompt">
         <span className="question-number">{number}.</span>
         <span className="question-copy">
-          {block.type === "cloze" || block.type === "table"
+          {hasInlineBody
             ? clozeBody.length
               ? clozePrompt
-              : block.type === "cloze"
-                ? "Complete the summary below."
-                : "Complete the table below."
+              : block.type === "table"
+                ? "Complete the table below."
+                : "Complete the summary below."
             : block.text}
         </span>
         {block.marks > 0 && (
@@ -83,27 +86,80 @@ export function Question({
             </div>
           );
         })()}
-      {block.type === "mc" && (
-        <div className="mc-content">
-          <div className="mc-options">
-            {block.options.map((option, i) => (
-              <div className="mc-option" key={i}>
-                <span>{choices[i]}.</span>
-                <span>{option}</span>
+      {block.type === "mc" &&
+        (() => {
+          if (block.mcInline) {
+            const parts = parseCloze(clozeBody.length ? clozeBody.join("\n") : block.text);
+            const blanks = parts.filter((p) => p.answer);
+            return (
+              <div className="mc-inline-wrap">
+                <div className="cloze-paragraph">
+                  {parts.map((part, i) =>
+                    part.answer ? (
+                      <span className="cloze-blank" key={i}>
+                        ({roman(part.number)}){" "}
+                        <span className="cloze-answer">{"\u00a0"}</span>
+                      </span>
+                    ) : (
+                      <span key={i}>{part.text}</span>
+                    ),
+                  )}
+                </div>
+                <div className="mc-inline-rows">
+                  {blanks.map((blank, idx) => {
+                    const rawRow = block.options[idx] ?? "";
+                    const cells = rawRow.split("|").map((s) => s.trim());
+                    const correctChoice = blank.text.trim().toUpperCase();
+                    return (
+                      <div className="mc-inline-row" key={idx}>
+                        <span className="statement-number">({roman(idx + 1)})</span>
+                        <div className="mc-inline-choices">
+                          {choices.map((letter, cIdx) => (
+                            <div className="mc-inline-choice" key={letter}>
+                              <span className="matching-letter">{letter}</span>
+                              <span>{cells[cIdx] ?? ""}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mc-grid">
+                          {choices.map((choice) => (
+                            <div key={choice}>
+                              {choice}
+                              <br />
+                              <Check correct={teacher && correctChoice === choice} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="mc-grid">
-            {choices.map((choice) => (
-              <div key={choice}>
-                {choice}
-                <br />
-                <Check correct={teacher && block.correct === choice} />
+            );
+          }
+
+          return (
+            <div className="mc-content">
+              <div className="mc-options">
+                {block.options.slice(0, 4).map((option, i) => (
+                  <div className="mc-option" key={i}>
+                    <span>{choices[i]}.</span>
+                    <span>{option}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+              <div className="mc-grid">
+                {choices.map((choice) => (
+                  <div key={choice}>
+                    {choice}
+                    <br />
+                    <Check correct={teacher && block.correct === choice} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       {block.type === "tf" && (
         <table className="truth-table">
           <thead>
