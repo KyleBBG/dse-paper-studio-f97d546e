@@ -34,6 +34,8 @@ export interface Block {
   text: string;
   marks: number;
   lines: number;
+  starter?: string;
+  ending?: string;
   answer: string;
   options: string[];
   correct: Choice;
@@ -201,6 +203,8 @@ export function createBlock(type: BlockType): Block {
             : "Enter your question here.",
     marks: type === "section" ? 0 : 1,
     lines: 2,
+    starter: "",
+    ending: "",
     answer: "",
     options: ["Option A", "Option B", "Option C", "Option D"],
     correct: "A",
@@ -274,6 +278,8 @@ export function duplicateBlock(block: Block): Block {
 const base: Omit<Block, "id" | "type" | "text"> = {
   marks: 1,
   lines: 2,
+  starter: "",
+  ending: "",
   answer: "",
   options: ["", "", "", ""],
   correct: "A",
