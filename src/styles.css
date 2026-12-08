@@ -1213,7 +1213,7 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .paper-page:last-child {
+  .paper-stack:last-child .paper-page:last-child {
     break-after: auto;
   }
   .paper-question {
