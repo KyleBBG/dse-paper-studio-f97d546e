@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
 import {
+  createBlock,
   createPart,
   defaultSettings,
   initialBlocks,
@@ -65,6 +66,8 @@ export const Route = createFileRoute("/")({
   }),
 });
 const DRAFT_KEY = "dse-paper-draft-v2";
+const COVER_TIP_EN =
+  "To include a school cover page, export this paper as a PDF first, insert your cover page at the front using Preview or a PDF merge tool, and adjust Start page no. in Paper details to match the page numbering.";
 type Draft = { blocks: Block[]; texts: ReadingText[]; settings: PaperSettings };
 function loadDraft(): Draft | null {
   try {
@@ -152,7 +155,28 @@ function Index() {
       ps.map((p, i) => (i === Math.min(activeIndex, ps.length - 1) ? { ...p, ...patch } : p)),
     );
   const setBlocks = (b: Block[]) => updateActivePart({ blocks: b });
-  const setTexts = (t: ReadingText[]) => updateActivePart({ texts: t });
+  const setTexts = (nextTexts: ReadingText[]) => {
+    const addedCount = nextTexts.length - texts.length;
+    if (addedCount <= 0) {
+      updateActivePart({ texts: nextTexts });
+      return;
+    }
+    const startTextNum = textNumberOffsets[activeIndex] ?? 1;
+    const nextBlocks = [...blocks];
+    for (let i = 0; i < addedCount; i++) {
+      const textNumber = startTextNum + texts.length + i;
+      const nextTextLabel = `Text ${textNumber}`;
+      const exists = nextBlocks.some(
+        (b) => b.type === "section" && b.text.trim().toLowerCase() === nextTextLabel.toLowerCase(),
+      );
+      if (!exists) {
+        const section = createBlock("section");
+        section.text = nextTextLabel;
+        nextBlocks.push(section);
+      }
+    }
+    updateActivePart({ texts: nextTexts, blocks: nextBlocks });
+  };
   const updateSettings = (patch: PaperSettings) => {
     const partPatch: Partial<PaperPart> = {};
     const global: Partial<PaperSettings> = { ...patch };
@@ -405,8 +429,7 @@ function Index() {
           </AlertDialog>
           <span
             className="print-tip"
-            data-tip="Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”.
-如需加上學校專屬封面頁，可先匯出本試卷 PDF，再用系統預覽程式（Preview）或 PDF 合併工具將學校封面插喺最前，並喺 Paper details 調整 Start page no. 配合頁碼。"
+            data-tip={`Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”.\n${COVER_TIP_EN}`}
           >
             <Button onClick={printPaper}>
               <Printer />
@@ -473,11 +496,7 @@ function Index() {
               </span>
               <span>A4 · 210 × 297 mm</span>
             </div>
-            <div className="cover-tip no-print">
-              To include a school cover page, export this paper as a PDF first, insert your cover
-              page at the front using Preview or a PDF merge tool, and adjust Start page no. in
-              Paper details to match the page numbering.
-            </div>
+            <div className="cover-tip no-print">{COVER_TIP_EN}</div>
             {parts.map((part, partIndex) => {
               const pageOffset = pageCounts.slice(0, partIndex).reduce((sum, n) => sum + n, 0);
               const partSettings: PaperSettings = {
