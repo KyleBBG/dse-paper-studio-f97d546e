@@ -275,7 +275,7 @@ function Index() {
     let elapsedSeconds = 0;
     let hideTimer: number | undefined;
 
-    // 30s test interval; change to 45 * 60 seconds and 60_000 ms for 45-minute intervals.
+    // 30s test trigger, stays visible for 60s unless dismissed; change 30 to 45 * 60 for 45 minutes.
     const interval = window.setInterval(() => {
       if (document.hidden) return;
       elapsedSeconds += 1;
@@ -283,7 +283,7 @@ function Index() {
         elapsedSeconds = 0;
         setShowBreakTip(true);
         window.clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(() => setShowBreakTip(false), 18_000);
+        hideTimer = window.setTimeout(() => setShowBreakTip(false), 60_000);
       }
     }, 1000);
 
@@ -463,8 +463,8 @@ function Index() {
       {showBreakTip && (
         <div className="break-top-banner no-print" role="status" aria-live="polite">
           <span>
-            You’ve been working for a bit — take a quick break and look at some greenery to rest your
-            eyes.
+            You’ve been working for 45 minutes — take a quick break and look at some greenery to
+            rest your eyes.
           </span>
           <button
             type="button"
