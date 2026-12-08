@@ -101,6 +101,7 @@ export function Editor({
   markCustomized,
   onOpenReading,
   onSelectPart,
+  textNumberOffsets,
 }: {
   blocks: Block[];
   setBlocks: (b: Block[]) => void;
@@ -119,6 +120,7 @@ export function Editor({
   markCustomized?: (field: string) => void;
   onOpenReading?: () => void;
   onSelectPart?: (index: number) => void;
+  textNumberOffsets?: number[];
 }) {
   const [details, setDetails] = useState(true);
   const [open, setOpen] = useState("q4");
@@ -528,7 +530,7 @@ export function Editor({
         </div>
         {reading
           ? texts.map((text, index) => {
-              const textLabel = (textNumberOffsets[safeIndex] ?? 1) + index;
+              const textLabel = (textNumberOffsets?.[safeIndex] ?? 1) + index;
               return (
               <div className="block-card is-open" key={text.id}>
                 <div className="block-bar">

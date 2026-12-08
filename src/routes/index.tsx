@@ -427,6 +427,7 @@ function Index() {
             markCustomized,
             reading,
             parts,
+            textNumberOffsets,
             activeIndex,
             setActiveIndex,
             addPart,
