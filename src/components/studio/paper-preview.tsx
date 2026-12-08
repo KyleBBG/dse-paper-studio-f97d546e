@@ -21,6 +21,10 @@ function Check({ correct }: { correct: boolean }) {
   return <span className={`exam-check${correct ? " correct" : ""}`}>{correct ? "✓" : ""}</span>;
 }
 
+function TickBox({ correct }: { correct: boolean }) {
+  return <span className={`exam-tickbox${correct ? " correct" : ""}`}>{correct ? "✓" : ""}</span>;
+}
+
 export function Question({
   block,
   number,
@@ -32,8 +36,9 @@ export function Question({
 }) {
   if (block.type === "section") return <div className="paper-section">{block.text}</div>;
   const [clozePrompt, ...clozeBody] = block.text.split("\n");
+  const mcMode = block.mcMode ?? (block.mcInline ? "summary" : "single");
   const hasInlineBody =
-    block.type === "cloze" || block.type === "table" || (block.type === "mc" && block.mcInline);
+    block.type === "cloze" || block.type === "table" || (block.type === "mc" && mcMode === "summary");
 
   return (
     <div className="paper-question">
@@ -88,7 +93,7 @@ export function Question({
         })()}
       {block.type === "mc" &&
         (() => {
-          if (block.mcInline) {
+          if (mcMode === "summary") {
             const parts = parseCloze(clozeBody.length ? clozeBody.join("\n") : block.text);
             const blanks = parts.filter((p) => p.answer);
             return (
@@ -133,6 +138,20 @@ export function Question({
                     );
                   })}
                 </div>
+              </div>
+            );
+          }
+
+          if (mcMode === "tick") {
+            const items = block.tickOptions ?? [];
+            return (
+              <div className="tick-grid">
+                {items.map((item) => (
+                  <div className="tick-item" key={item.id}>
+                    <TickBox correct={teacher && item.checked} />
+                    <span>{item.text}</span>
+                  </div>
+                ))}
               </div>
             );
           }
