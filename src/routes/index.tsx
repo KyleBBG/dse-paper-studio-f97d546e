@@ -22,6 +22,7 @@ import {
   initialTexts,
   normalizeParts,
   partInstruction,
+  relabelPartDefaults,
   type Block,
   type PaperPart,
   type PaperSettings,
@@ -95,7 +96,7 @@ function Index() {
   ]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [settings, setSettings] = useState<PaperSettings>(defaultSettings);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(true);
   const [teacher, setTeacher] = useState(false);
   const [pageCounts, setPageCounts] = useState<number[]>([1]);
   const [loadError, setLoadError] = useState("");
@@ -139,6 +140,40 @@ function Index() {
     }
     setSettings((s) => ({ ...s, ...global }));
     if (Object.keys(partPatch).length > 0) updateActivePart(partPatch);
+  };
+  // A hand edit to a following field opts it out of future rename auto-sync.
+  const markCustomized = (field: string) =>
+    updateActivePart({
+      customized: [...(activePart.customized ?? []), field].filter(
+        (v, i, a) => a.indexOf(v) === i,
+      ),
+    });
+  // A hand edit to a following field opts it out of future rename auto-sync.
+  const markCustomized = (field: NonNullable<PaperPart["customized"]>[number]) =>
+    updateActivePart({
+      customized: [...(activePart.customized ?? []), field].filter(
+        (v, i, a) => a.indexOf(v) === i,
+      ),
+    });
+  const updatePartLabel = (newLabel: string) => {
+    const previous = activePart.label;
+    updateActivePart({ label: newLabel });
+    if (!previous || previous === newLabel) return;
+    const custom = new Set(activePart.customized ?? []);
+    const patch: Partial<PaperPart> = {};
+    if (!custom.has("paperLine") && activePart.paperLine) {
+      patch.paperLine = relabelPartDefaults(activePart.paperLine, previous, newLabel);
+    }
+    if (!custom.has("endLabel") && activePart.endLabel) {
+      patch.endLabel = relabelPartDefaults(activePart.endLabel, previous, newLabel);
+    }
+    if (!custom.has("code") && activePart.code) {
+      patch.code = relabelPartDefaults(activePart.code, previous, newLabel);
+    }
+    if (!custom.has("footerPrefix") && activePart.footerPrefix) {
+      patch.footerPrefix = relabelPartDefaults(activePart.footerPrefix, previous, newLabel);
+    }
+    if (Object.keys(patch).length > 0) updateActivePart(patch);
   };
   const addPart = () => {
     const used = new Set(parts.map((p) => p.label.trim().toUpperCase()));
@@ -288,21 +323,21 @@ function Index() {
         <nav className="doc-tabs" aria-label="Document view">
           <Button
             variant="ghost"
-            data-active={!reading}
-            aria-pressed={!reading}
-            onClick={() => setReading(false)}
-          >
-            <FileText />
-            Question-Answer Book
-          </Button>
-          <Button
-            variant="ghost"
             data-active={reading}
             aria-pressed={reading}
             onClick={() => setReading(true)}
           >
             <BookOpen />
             Reading Passages
+          </Button>
+          <Button
+            variant="ghost"
+            data-active={!reading}
+            aria-pressed={!reading}
+            onClick={() => setReading(false)}
+          >
+            <FileText />
+            Question-Answer Book
           </Button>
         </nav>
         <div className="header-actions">
@@ -366,7 +401,8 @@ function Index() {
           </AlertDialog>
           <span
             className="print-tip"
-            data-tip="Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”."
+            data-tip="Print tip: choose A4, 100% scale, and turn off browser “Headers and footers”.
+如需加上學校專屬封面頁，可先匯出本試卷 PDF，再用系統預覽程式（Preview）或 PDF 合併工具將學校封面插喺最前，並喺 Paper details 調整 Start page no. 配合頁碼。"
           >
             <Button onClick={printPaper}>
               <Printer />
@@ -384,6 +420,7 @@ function Index() {
             setTexts,
             settings: activeSettings,
             setSettings: updateSettings,
+            markCustomized,
             reading,
             parts,
             activeIndex,
@@ -391,6 +428,8 @@ function Index() {
             addPart,
             removePart,
             movePart,
+            onRenamePart: updatePartLabel,
+            onOpenReading: () => setReading(true),
             onSelectPart: jumpToPart,
           }}
         />
@@ -428,6 +467,10 @@ function Index() {
                 <span className="mx-2">/</span>Part {activeSettings.part}
               </span>
               <span>A4 · 210 × 297 mm</span>
+            </div>
+            <div className="cover-tip">
+              如需加上學校專屬封面頁，可先匯出本試卷 PDF，再用系統預覽程式（Preview）或
+              PDF 合併工具將學校封面插喺最前，並喺 Paper details 調整 Start page no. 配合頁碼。
             </div>
             {parts.map((part, partIndex) => {
               const pageOffset = pageCounts

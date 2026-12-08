@@ -97,6 +97,8 @@ export function Editor({
   removePart,
   movePart,
   onRenamePart,
+  markCustomized,
+  onOpenReading,
   onSelectPart,
 }: {
   blocks: Block[];
@@ -113,6 +115,8 @@ export function Editor({
   removePart: (index: number) => void;
   movePart: (from: number, to: number) => void;
   onRenamePart?: (index: number, label: string) => void;
+  markCustomized?: (field: string) => void;
+  onOpenReading?: () => void;
   onSelectPart?: (index: number) => void;
 }) {
   const [details, setDetails] = useState(true);
@@ -186,6 +190,7 @@ export function Editor({
     setTexts(texts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 
   const questionCount = blocks.filter((b) => b.type !== "section").length;
+  const sectionCount = blocks.filter((b) => b.type === "section").length;
 
   return (
     <aside className="editor-panel">
@@ -209,6 +214,30 @@ export function Editor({
         </p>
       </div>
       <div className="editor-scroll">
+        {!reading && sectionCount > texts.length && (
+          <div className="sync-banner" role="status">
+            <span>
+              This part has {sectionCount} text {sectionCount === 1 ? "divider" : "dividers"} but
+              only {texts.length} reading {texts.length === 1 ? "text" : "texts"}.
+            </span>
+            <span className="sync-banner-actions">
+              <Button variant="outline" size="sm" onClick={() => onOpenReading?.()}>
+                <BookOpen size={12} />
+                Review texts
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setTexts([...texts, { id: crypto.randomUUID(), title: "Untitled passage", body: "" }])
+                }
+              >
+                <Plus size={12} />
+                Add text
+              </Button>
+            </span>
+          </div>
+        )}
         <div className="part-tabs" role="tablist" aria-label="Paper parts">
           {parts.map((part, i) => {
             const active = i === safeIndex;
@@ -352,7 +381,10 @@ export function Editor({
             <Field label="Header line 3 (paper)">
               <Input
                 value={settings.paperLine}
-                onChange={(e) => setSettings({ ...settings, paperLine: e.target.value })}
+                onChange={(e) => {
+                  setSettings({ ...settings, paperLine: e.target.value });
+                  markCustomized?.("paperLine");
+                }}
               />
             </Field>
             <Field label="Header line 4 (book type)">
@@ -438,7 +470,10 @@ export function Editor({
               <Field label="Footer prefix">
                 <Input
                   value={settings.footerPrefix}
-                  onChange={(e) => setSettings({ ...settings, footerPrefix: e.target.value })}
+                  onChange={(e) => {
+                    setSettings({ ...settings, footerPrefix: e.target.value });
+                    markCustomized?.("footerPrefix");
+                  }}
                 />
               </Field>
               {!reading && (
@@ -462,7 +497,10 @@ export function Editor({
                 >
                   <Input
                     value={settings.endLabel}
-                    onChange={(e) => setSettings({ ...settings, endLabel: e.target.value })}
+                    onChange={(e) => {
+                      setSettings({ ...settings, endLabel: e.target.value });
+                      markCustomized?.("endLabel");
+                    }}
                   />
                 </Field>
               )}
@@ -470,13 +508,15 @@ export function Editor({
             <Field label="Paper code (footer prefix helper)">
               <Input
                 value={settings.code}
-                onChange={(e) =>
+                onChange={(e) => {
                   setSettings({
                     ...settings,
                     code: e.target.value,
                     footerPrefix: `${e.target.value}-`,
-                  })
-                }
+                  });
+                  markCustomized?.("code");
+                  markCustomized?.("footerPrefix");
+                }}
               />
             </Field>
           </div>

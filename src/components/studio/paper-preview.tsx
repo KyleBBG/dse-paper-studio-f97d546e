@@ -379,7 +379,16 @@ export function PaperPreview({
       const heights = Array.from(element.children).map(
         (child) => child.getBoundingClientRect().height + (reading ? 0 : 24),
       );
-      setPages(packPages(heights, reading ? 866 : 730, reading ? 900 : 900));
+      setPages(
+        packPages(
+          heights,
+          reading ? 866 : 730,
+          reading ? 900 : 900,
+          reading
+            ? undefined
+            : (index) => numbered[index]?.block.type === "section" && index < heights.length - 1,
+        ),
+      );
     };
     update();
     const observer = new ResizeObserver(update);

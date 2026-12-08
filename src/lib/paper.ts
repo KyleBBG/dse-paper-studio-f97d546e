@@ -61,6 +61,8 @@ export interface PaperPart {
   code?: string;
   marksText: string;
   endLabel: string;
+  /** Fields the user edited by hand; auto-sync no longer overwrites these. */
+  customized?: string[];
   blocks: Block[];
   texts: ReadingText[];
 }
@@ -162,12 +164,20 @@ export function numberBlocks(blocks: Block[]): { block: Block; number: number }[
 export function answerLines(value: number): number {
   return Math.min(5, Math.max(1, Math.round(value) || 1));
 }
-export function packPages(heights: number[], first: number, following: number): number[][] {
+export function packPages(
+  heights: number[],
+  first: number,
+  following: number,
+  keepWithNext?: (index: number) => boolean,
+): number[][] {
   const pages: number[][] = [[]];
   let used = 0;
   heights.forEach((height, index) => {
     const capacity = pages.length === 1 ? first : following;
-    if (used + height > capacity && (pages.at(-1)?.length ?? 0) > 0) {
+    // A section divider must stay with the block that follows it: reserve
+    // room for both so the divider is never orphaned at a page bottom.
+    const extra = keepWithNext?.(index) ? heights[index + 1] ?? 0 : 0;
+    if (used + height + extra > capacity && (pages.at(-1)?.length ?? 0) > 0) {
       pages.push([]);
       used = 0;
     }
@@ -397,8 +407,14 @@ export const initialTexts: ReadingText[] = [
     body: "Before the city wakes, Hong Kong’s wet markets are already alive. Under fluorescent lights, stallholders arrange glistening fish, stack leafy vegetables and greet familiar faces. For generations, these markets have offered more than fresh produce at reasonable prices. They have provided a sense of community in a city that never stops changing.\n\nChoosing the freshest ingredients is a skill learned over years. A customer might gently press a melon, examine the eyes of a fish or ask a stallholder which vegetables are in season. Yet some people now call this knowledge “a disappearing art”. As supermarkets and online deliveries become more convenient, fewer young people have the chance to learn it.\n\nAt a market in Sham Shui Po, Mrs Chan has sold vegetables for more than thirty years. She remembers what her regular customers like and often sets aside their favourites. “They are not just customers,” she says. “They are neighbours.” These relationships make the market a meeting place as much as a place of business.\n\nA new generation is beginning to recognise the value of these spaces. Young chefs visit markets to discover local ingredients, while community groups organise tours to share their stories. Rather than treating wet markets as relics of the past, they see them as a living part of Hong Kong’s heritage.\n\nThe future of wet markets remains uncertain. But preserving them is about more than protecting old buildings. It is about keeping the knowledge, relationships and everyday traditions that give a neighbourhood its heartbeat.",
   },
 ];
-function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
+export function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
+  const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\function relabelPartDefaults(value: string, previousLabel: string, nextLabel: string): string {
   const escape = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const previous = escape(previousLabel || "A");
+  return value
+    .replace(new RegExp(`PART\\s+(?:${previous}|A)\\b`, "gi"), `PART ${nextLabel}`)
+    .replace(new RegExp(`-(?:${previous}|A)(?=-|$)`, "gi"), `-${nextLabel}`);
+}");
   const previous = escape(previousLabel || "A");
   return value
     .replace(new RegExp(`PART\\s+(?:${previous}|A)\\b`, "gi"), `PART ${nextLabel}`)
