@@ -1553,7 +1553,7 @@
   font-weight: bold;
 }
 
-/* 10. 卷面字體與分頁防踩界統一 */
+/* 10. QAB 與 Reading Passages 字體、排版與分頁防踩界統一 */
 .paper-question {
   break-inside: avoid;
   page-break-inside: avoid;
@@ -1564,22 +1564,32 @@
 .completion-table th,
 .truth-table th:not(:first-child),
 .statement-number,
-.matching-top-num {
+.matching-top-num,
+.reading-part-title,
+.reading-text-label,
+.reading-line-number,
+.paper-footer {
   font-family: Arial, Helvetica, sans-serif;
 }
 .sentence-starter,
+.sentence-ending,
+.reading-page-body,
+.reading-part-instruction,
+.reading-headline-title,
+.reading-line-text {
+  font-family: var(--font-paper);
+}
+.sentence-starter,
 .sentence-ending {
-  font-family: "Times New Roman", Times, serif;
   font-size: 15px;
   line-height: 1.42;
 }
-
-/* 11. Reading Passages 文字排版與結尾標識（對齊 QAB 置中粗體結尾） */
 .reading-line {
   align-items: baseline;
   grid-template-columns: 28px 1fr;
 }
 .reading-line-number {
+  font-size: 11px;
   line-height: 17px;
   font-variant-numeric: tabular-nums;
 }
@@ -1593,8 +1603,14 @@
   margin-top: 4px;
 }
 .end-part.reading-end-part {
-  margin-top: 24px;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px;
-  letter-spacing: 0.2px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 28px;
+  font-family: var(--font-paper);
+}
+.end-part.reading-end-part .end-paper {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: bold;
 }
