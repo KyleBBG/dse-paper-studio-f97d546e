@@ -2,6 +2,7 @@ export type BlockType =
   "section" | "short" | "mc" | "tf" | "cloze" | "proof" | "matching" | "table";
 export type Choice = "A" | "B" | "C" | "D";
 export type Truth = "T" | "F" | "NG";
+export type MatchingLayout = "bottom" | "top";
 export interface Statement {
   id: string;
   text: string;
@@ -17,6 +18,7 @@ export interface ProofRow {
 export interface MatchingPair {
   id: string;
   item: string;
+  label?: string;
   answer: string;
   example: boolean;
 }
@@ -43,8 +45,10 @@ export interface Block {
   proofRows: ProofRow[];
   matchingPairs: MatchingPair[];
   matchingChoices: string[];
+  matchingLayout?: MatchingLayout;
   tableHead: string[];
   tableRows: TableRow[];
+  tableRowHeader?: boolean;
   proofHead?: [string, string, string];
   matchingHead?: [string, string, string];
 }
@@ -177,8 +181,6 @@ export function packPages(
   let used = 0;
   heights.forEach((height, index) => {
     const capacity = pages.length === 1 ? first : following;
-    // A section divider must stay with the block that follows it: reserve
-    // room for both so the divider is never orphaned at a page bottom.
     const extra = keepWithNext?.(index) ? (heights[index + 1] ?? 0) : 0;
     if (used + height + extra > capacity && (pages.at(-1)?.length ?? 0) > 0) {
       pages.push([]);
@@ -217,10 +219,10 @@ export function createBlock(type: BlockType): Block {
     ],
     matchingHead: ["Person / Group", "", "Answer"],
     matchingPairs: [
-      { id: crypto.randomUUID(), item: "Mrs Chan", answer: "B", example: true },
-      { id: crypto.randomUUID(), item: "", answer: "", example: false },
-      { id: crypto.randomUUID(), item: "", answer: "", example: false },
-      { id: crypto.randomUUID(), item: "", answer: "", example: false },
+      { id: crypto.randomUUID(), item: "Mrs Chan", label: "", answer: "B", example: true },
+      { id: crypto.randomUUID(), item: "", label: "", answer: "", example: false },
+      { id: crypto.randomUUID(), item: "", label: "", answer: "", example: false },
+      { id: crypto.randomUUID(), item: "", label: "", answer: "", example: false },
     ],
     matchingChoices: [
       "Comment text A",
@@ -229,6 +231,7 @@ export function createBlock(type: BlockType): Block {
       "Comment text D",
       "Comment text E",
     ],
+    matchingLayout: "bottom",
     tableHead: ["Name", "Habit", "Reason"],
     tableRows: [
       {
@@ -256,6 +259,7 @@ export function createBlock(type: BlockType): Block {
         ],
       },
     ],
+    tableRowHeader: false,
   };
 }
 export function duplicateBlock(block: Block): Block {
@@ -267,6 +271,7 @@ export function duplicateBlock(block: Block): Block {
     proofRows: block.proofRows.map((r) => ({ ...r, id: crypto.randomUUID() })),
     ...(block.matchingHead ? { matchingHead: [...block.matchingHead] } : {}),
     matchingPairs: block.matchingPairs.map((p) => ({ ...p, id: crypto.randomUUID() })),
+    matchingChoices: [...block.matchingChoices],
     tableHead: [...block.tableHead],
     tableRows: block.tableRows.map((r) => ({
       ...r,
@@ -287,8 +292,10 @@ const base: Omit<Block, "id" | "type" | "text"> = {
   proofRows: [],
   matchingPairs: [],
   matchingChoices: [],
+  matchingLayout: "bottom",
   tableHead: [],
   tableRows: [],
+  tableRowHeader: false,
 };
 export const initialBlocks: Block[] = [
   { ...base, id: "section-1", type: "section", text: "Text 1", marks: 0 },
@@ -426,7 +433,6 @@ export function relabelPartDefaults(
     .replace(new RegExp(`-${previous}(?=-|$)`, "gi"), () => `-${nextLabel}`);
 }
 
-/** Rename only automatic part fields, including inherited single-part defaults. */
 export function renamePart(part: PaperPart, label: string, settings: PaperSettings): PaperPart {
   if (part.label === label) return part;
   const custom = new Set(part.customized ?? []);
@@ -453,7 +459,6 @@ export function renamePart(part: PaperPart, label: string, settings: PaperSettin
   };
 }
 
-/** Count whichever is further ahead: saved passages or standard Text N dividers. */
 export function partTextCount(part: Pick<PaperPart, "blocks" | "texts">): number {
   const sectionCount = part.blocks.filter(
     (block) => block.type === "section" && /^Text\s+\d+$/i.test(block.text.trim()),
@@ -461,7 +466,6 @@ export function partTextCount(part: Pick<PaperPart, "blocks" | "texts">): number
   return Math.max(part.texts.length, sectionCount);
 }
 
-/** Standard text dividers follow passage order; custom section titles stay untouched. */
 export function numberTextSections(blocks: Block[], startText = 1): Block[] {
   let section = 0;
   return blocks.map((block) => {
@@ -556,7 +560,6 @@ export function defaultSettings(): PaperSettings {
   };
 }
 
-/** Builds the Reading Passages instruction from the real text and question counts. */
 export function partInstruction(part: PaperPart, numberOffset = 0, startText = 1): string {
   if (part.autoInstruction === false) return part.instruction;
   return readingInstructionText(
