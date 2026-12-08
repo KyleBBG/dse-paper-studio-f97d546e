@@ -162,7 +162,7 @@ function Index() {
       return;
     }
     const startTextNum = textNumberOffsets[activeIndex] ?? 1;
-    const nextBlocks = [...blocks];
+    let nextBlocks = numberTextSections(blocks, startTextNum);
     for (let i = 0; i < addedCount; i++) {
       const textNumber = startTextNum + texts.length + i;
       const nextTextLabel = `Text ${textNumber}`;
@@ -172,7 +172,7 @@ function Index() {
       if (!exists) {
         const section = createBlock("section");
         section.text = nextTextLabel;
-        nextBlocks.push(section);
+        nextBlocks = [...nextBlocks, section];
       }
     }
     updateActivePart({ texts: nextTexts, blocks: nextBlocks });
