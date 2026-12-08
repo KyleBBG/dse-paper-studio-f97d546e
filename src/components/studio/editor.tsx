@@ -79,7 +79,6 @@ const INLINE_MC_PRESET_OPTIONS = [
   "made it popular | loved it | were shocked | responded negatively",
   "became more important | was more popular | appeared again | received attention",
 ];
-const SINGLE_MC_DEFAULT_OPTIONS = ["Option A", "Option B", "Option C", "Option D"];
 
 function blockSummary(block: Block): string {
   const firstLine = block.text.split("\n")[0]?.trim() || "";
@@ -845,18 +844,14 @@ export function Editor({
                                 const checked = e.target.checked;
                                 const patch: Partial<Block> = { mcInline: checked };
                                 if (checked) {
-                                  if (
-                                    !block.text.trim() ||
-                                    block.text.trim() === "Enter your question here."
-                                  ) {
+                                  const alreadyInlineText = parseAnswers(block.text) > 0;
+                                  const alreadyInlineOptions = block.options.some((opt) =>
+                                    opt.includes("|"),
+                                  );
+                                  if (!alreadyInlineText) {
                                     patch.text = INLINE_MC_PRESET_TEXT;
                                   }
-                                  const hasCustomOptions = block.options.some(
-                                    (opt, idx) =>
-                                      opt.trim() !== "" &&
-                                      opt.trim() !== SINGLE_MC_DEFAULT_OPTIONS[idx],
-                                  );
-                                  if (!hasCustomOptions) {
+                                  if (!alreadyInlineOptions) {
                                     patch.options = [...INLINE_MC_PRESET_OPTIONS];
                                     patch.marks = Math.max(block.marks, 2);
                                   }
