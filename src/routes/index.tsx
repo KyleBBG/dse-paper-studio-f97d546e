@@ -35,6 +35,7 @@ import {
   initialBlocks,
   initialTexts,
   normalizeParts,
+  numberTextSections,
   partInstruction,
   partTextCount,
   renamePart,
@@ -118,6 +119,7 @@ function Index() {
   const [loadError, setLoadError] = useState("");
   const [exportLog, setExportLog] = useState<{ time: string; mode: string; part: string }[]>([]);
   const [restored, setRestored] = useState(false);
+  const [showBreakTip, setShowBreakTip] = useState(false);
   const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const partRefs = useRef<(HTMLDivElement | null)[]>([]);
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
@@ -269,6 +271,27 @@ function Index() {
       setActiveIndex(0);
       setRestored(true);
     }
+  }, []);
+  useEffect(() => {
+    let elapsedSeconds = 0;
+    let hideTimer: number | undefined;
+
+    // 30s test interval; change to 45 * 60 seconds and 60_000 ms for 45-minute intervals.
+    const interval = window.setInterval(() => {
+      if (document.hidden) return;
+      elapsedSeconds += 1;
+      if (elapsedSeconds >= 30) {
+        elapsedSeconds = 0;
+        setShowBreakTip(true);
+        window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => setShowBreakTip(false), 18_000);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(hideTimer);
+    };
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -563,6 +586,20 @@ function Index() {
           </div>
         </section>
       </div>
+      {showBreakTip && (
+        <div className="break-toast no-print" role="status" aria-live="polite">
+          <span>
+            You’ve been working for a bit — take a quick break and look at some greenery to rest your eyes.
+          </span>
+          <button
+            type="button"
+            className="break-toast-btn"
+            onClick={() => setShowBreakTip(false)}
+          >
+            Got it
+          </button>
+        </div>
+      )}
     </main>
   );
 }
