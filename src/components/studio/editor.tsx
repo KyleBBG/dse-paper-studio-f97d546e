@@ -73,6 +73,14 @@ const blockIcons: Record<BlockType, typeof AlignLeft> = {
   table: Table2,
 };
 
+const INLINE_MC_PRESET_TEXT =
+  "Complete the summary of paragraphs 1 by selecting the best option from the choices below.\nSkateboarding first became an Olympic sport at the Tokyo 2020 Olympics, and the spectators [B]. As a result, the sport [C] at the Paris Olympics in 2024.";
+const INLINE_MC_PRESET_OPTIONS = [
+  "made it popular | loved it | were shocked | responded negatively",
+  "became more important | was more popular | appeared again | received attention",
+];
+const SINGLE_MC_DEFAULT_OPTIONS = ["Option A", "Option B", "Option C", "Option D"];
+
 function blockSummary(block: Block): string {
   const firstLine = block.text.split("\n")[0]?.trim() || "";
   const marksTag = block.marks > 0 ? `(${block.marks}m)` : "";
@@ -833,9 +841,28 @@ export function Editor({
                             <input
                               type="checkbox"
                               checked={Boolean(block.mcInline)}
-                              onChange={(e) =>
-                                update(block.id, { mcInline: e.target.checked })
-                              }
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                const patch: Partial<Block> = { mcInline: checked };
+                                if (checked) {
+                                  if (
+                                    !block.text.trim() ||
+                                    block.text.trim() === "Enter your question here."
+                                  ) {
+                                    patch.text = INLINE_MC_PRESET_TEXT;
+                                  }
+                                  const hasCustomOptions = block.options.some(
+                                    (opt, idx) =>
+                                      opt.trim() !== "" &&
+                                      opt.trim() !== SINGLE_MC_DEFAULT_OPTIONS[idx],
+                                  );
+                                  if (!hasCustomOptions) {
+                                    patch.options = [...INLINE_MC_PRESET_OPTIONS];
+                                    patch.marks = Math.max(block.marks, 2);
+                                  }
+                                }
+                                update(block.id, patch);
+                              }}
                             />
                             Inline blanks MC (e.g. [A], [B] inside summary)
                           </label>
@@ -850,7 +877,7 @@ export function Editor({
                                 <Textarea
                                   rows={4}
                                   placeholder={
-                                    "influencers | viewers | teenagers | personalities\nshared | enjoyed | targeted | tailored"
+                                    "made it popular | loved it | were shocked | responded negatively\nbecame more important | was more popular | appeared again | received attention"
                                   }
                                   value={block.options.join("\n")}
                                   onChange={(e) =>
