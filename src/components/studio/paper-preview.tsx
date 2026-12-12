@@ -405,25 +405,22 @@ export function Question({
 
 function Footer({
   settings,
-  page,
+  pageNumber,
   totalPages,
   reading,
 }: {
   settings: PaperSettings;
-  page: number;
+  pageNumber: number;
   totalPages: number;
   reading: boolean;
 }) {
-  const total = Math.max(1, totalPages);
+  const total = Math.max(pageNumber, totalPages, 1);
   return (
     <footer className="paper-footer">
       <div className="footer-row">
+        <span>{settings.footerPrefix}</span>
         <span>
-          {settings.footerPrefix}
-          {page}
-        </span>
-        <span>
-          Page {page} of {total}
+          Page {pageNumber} of {total}
         </span>
         <span>{reading ? "Reading Passages" : ""}</span>
       </div>
@@ -507,6 +504,8 @@ export function PaperPreview({
   onPageCount,
   numberOffset = 0,
   textNumberOffset = 1,
+  pageStartOffset = 0,
+  bookTotalPages,
   isLastPart = true,
   showEndOfPaper,
 }: {
@@ -519,6 +518,8 @@ export function PaperPreview({
   onPageCount: (n: number) => void;
   numberOffset?: number;
   textNumberOffset?: number;
+  pageStartOffset?: number;
+  bookTotalPages?: number;
   isLastPart?: boolean;
   showEndOfPaper?: boolean;
 }) {
@@ -531,6 +532,7 @@ export function PaperPreview({
   const numbered = numberBlocks(numberTextSections(blocks, textNumberOffset));
   const marks = blocks.reduce((sum, b) => sum + b.marks, 0);
   const badge = partLabel || settings.partLabel;
+  const effectiveTotalPages = bookTotalPages ?? pageStartOffset + pages.length;
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
@@ -587,91 +589,94 @@ export function PaperPreview({
             ))}
       </div>
       <div className="paper-stack">
-        {pages.map((indices, pageIndex) => (
-          <article
-            className="paper-page"
-            aria-label={`Paper page ${pageIndex + 1}`}
-            key={pageIndex}
-          >
-            {reading ? (
-              <div className="reading-page-body">
-                {pageIndex === 0 && (
-                  <div className="reading-part-banner">
-                    <div className="reading-part-title">PART {badge}</div>
-                    <div className="reading-part-instruction">
-                      {settings.autoInstruction
-                        ? readingInstructionText(
-                            partTextCount({ texts, blocks }),
-                            numberOffset + 1,
-                            blocks.filter((b) => b.type !== "section").length,
-                            badge,
-                            textNumberOffset,
-                          )
-                        : settings.instruction}
-                    </div>
-                  </div>
-                )}
-                {indices.map((index) => {
-                  const row = rows[index];
-                  return row ? <ReadingLine key={index} row={row} /> : null;
-                })}
-                {pageIndex === pages.length - 1 && (
-                  <div className="end-part reading-end-part">
-                    <div>END OF READING PASSAGE FOR PART {badge}</div>
-                    {Boolean(showEndOfPaper) && isLastPart && (
-                      <div className="end-paper">END OF READING PASSAGES</div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="qa-page-body">
-                {pageIndex === 0 && <Header settings={settings} partLabel={partLabel} />}
-                <div className="margin-note left">{settings.marginWarning}</div>
-                <div className="margin-note right">{settings.marginWarning}</div>
-                <div className="frame-box">
+        {pages.map((indices, pageIndex) => {
+          const continuousPage = pageStartOffset + pageIndex + 1;
+          return (
+            <article
+              className="paper-page"
+              aria-label={`Paper page ${continuousPage}`}
+              key={pageIndex}
+            >
+              {reading ? (
+                <div className="reading-page-body">
                   {pageIndex === 0 && (
-                    <div className="frame-instruction">
-                      <span className="frame-instruction-text">{settings.instruction}</span>
-                      <span className="frame-marks">
-                        ({settings.autoMarks ? marks : settings.marksText}{" "}
-                        {(settings.autoMarks ? marks : 1) === 1 ? "mark" : "marks"})
-                      </span>
+                    <div className="reading-part-banner">
+                      <div className="reading-part-title">PART {badge}</div>
+                      <div className="reading-part-instruction">
+                        {settings.autoInstruction
+                          ? readingInstructionText(
+                              partTextCount({ texts, blocks }),
+                              numberOffset + 1,
+                              blocks.filter((b) => b.type !== "section").length,
+                              badge,
+                              textNumberOffset,
+                            )
+                          : settings.instruction}
+                      </div>
                     </div>
                   )}
                   {indices.map((index) => {
-                    const item = numbered[index];
-                    return item ? (
-                      <Question
-                        key={item.block.id}
-                        {...item}
-                        number={
-                          item.block.type === "section" ? item.number : item.number + numberOffset
-                        }
-                        teacher={teacher}
-                      />
-                    ) : null;
+                    const row = rows[index];
+                    return row ? <ReadingLine key={index} row={row} /> : null;
                   })}
                   {pageIndex === pages.length - 1 && (
-                    <div className="end-part">
-                      <div>{settings.endLabel}</div>
+                    <div className="end-part reading-end-part">
+                      <div>END OF READING PASSAGE FOR PART {badge}</div>
                       {Boolean(showEndOfPaper) && isLastPart && (
-                        <div className="end-paper">END OF PAPER</div>
+                        <div className="end-paper">END OF READING PASSAGES</div>
                       )}
                     </div>
                   )}
                 </div>
-                <div className="bottom-warning">{settings.marginWarning}</div>
-              </div>
-            )}
-            <Footer
-              settings={settings}
-              page={pageIndex + 1}
-              totalPages={pages.length}
-              reading={reading}
-            />
-          </article>
-        ))}
+              ) : (
+                <div className="qa-page-body">
+                  {pageIndex === 0 && <Header settings={settings} partLabel={partLabel} />}
+                  <div className="margin-note left">{settings.marginWarning}</div>
+                  <div className="margin-note right">{settings.marginWarning}</div>
+                  <div className="frame-box">
+                    {pageIndex === 0 && (
+                      <div className="frame-instruction">
+                        <span className="frame-instruction-text">{settings.instruction}</span>
+                        <span className="frame-marks">
+                          ({settings.autoMarks ? marks : settings.marksText}{" "}
+                          {(settings.autoMarks ? marks : 1) === 1 ? "mark" : "marks"})
+                        </span>
+                      </div>
+                    )}
+                    {indices.map((index) => {
+                      const item = numbered[index];
+                      return item ? (
+                        <Question
+                          key={item.block.id}
+                          {...item}
+                          number={
+                            item.block.type === "section" ? item.number : item.number + numberOffset
+                          }
+                          teacher={teacher}
+                        />
+                      ) : null;
+                    })}
+                    {pageIndex === pages.length - 1 && (
+                      <div className="end-part">
+                        <div>{settings.endLabel}</div>
+                        {Boolean(showEndOfPaper) && isLastPart && (
+                          <div className="end-paper">END OF PAPER</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="bottom-warning">{settings.marginWarning}</div>
+                </div>
+              )}
+              <Footer
+                settings={settings}
+                pageNumber={continuousPage}
+                totalPages={effectiveTotalPages}
+                reading={reading}
+              />
+            </article>
+          );
+        })}
       </div>
     </>
   );
