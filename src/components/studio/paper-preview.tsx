@@ -324,7 +324,9 @@ export function Question({
                 </thead>
                 <tbody>
                   {block.matchingPairs.map((pair) => {
-                    const numLabel = pair.example ? "" : `(${roman(++romanIndex)})`;
+                    const numLabel = pair.example
+                      ? ""
+                      : pair.label?.trim() || `(${roman(++romanIndex)})`;
                     const answerText = pair.example
                       ? pair.answer
                         ? `${pair.answer} (example)`
@@ -406,12 +408,16 @@ export function Question({
 function Footer({
   settings,
   page,
+  totalPages,
   reading,
 }: {
   settings: PaperSettings;
   page: number;
+  totalPages: number;
   reading: boolean;
 }) {
+  const current = settings.startPage + page - 1;
+  const total = settings.startPage + Math.max(1, totalPages) - 1;
   return (
     <footer className="paper-footer">
       <div className="footer-row">
@@ -419,7 +425,9 @@ function Footer({
           {settings.footerPrefix}
           {page}
         </span>
-        <span>{settings.startPage + page - 1}</span>
+        <span>
+          Page {current} of {total}
+        </span>
         <span>{reading ? "Reading Passages" : ""}</span>
       </div>
     </footer>
@@ -627,7 +635,7 @@ export function PaperPreview({
                 <div className="frame-box">
                   {pageIndex === 0 && (
                     <div className="frame-instruction">
-                      <span>{settings.instruction}</span>
+                      <span className="frame-instruction-text">{settings.instruction}</span>
                       <span className="frame-marks">
                         ({settings.autoMarks ? marks : settings.marksText}{" "}
                         {(settings.autoMarks ? marks : 1) === 1 ? "mark" : "marks"})
@@ -659,7 +667,12 @@ export function PaperPreview({
                 <div className="bottom-warning">{settings.marginWarning}</div>
               </div>
             )}
-            <Footer settings={settings} page={pageIndex + 1} reading={reading} />
+            <Footer
+              settings={settings}
+              page={pageIndex + 1}
+              totalPages={pages.length}
+              reading={reading}
+            />
           </article>
         ))}
       </div>
