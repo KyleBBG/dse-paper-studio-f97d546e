@@ -9,21 +9,29 @@ import {
   PageNumber,
   Packer,
   Paragraph,
+  SectionType,
   Table,
   TableCell,
   TableRow,
   TextRun,
   VerticalAlign,
   WidthType,
+  type IBorderOptions,
+  type ITableBordersOptions,
+  type ITableCellBorders,
+  type TableVerticalAlign,
 } from "docx";
 import {
   choices,
   matchLetters,
   numberBlocks,
+  numberTextSections,
   parseCloze,
   parseTable,
   partInstruction,
+  partTextCount,
   roman,
+  truths,
   type Block,
   type PaperPart,
   type PaperSettings,
@@ -32,391 +40,687 @@ import {
 const FONT = "Times New Roman";
 const SIZE = 23; // 11.5pt in half-points
 const INK = "000000";
-const NIL = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-const LINE = { style: BorderStyle.SINGLE, size: 6, color: INK };
-const BOX = { top: LINE, bottom: LINE, left: LINE, right: LINE, insideHorizontal: NIL, insideVertical: NIL };
-const NO_BOX = { top: NIL, bottom: NIL, left: NIL, right: NIL, insideHorizontal: NIL, insideVertical: NIL };
+const PAGE_WIDTH = 11906;
+const PAGE_HEIGHT = 16838;
+const PAGE_MARGIN = 1134;
+const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
+const QUESTION_WIDTH = CONTENT_WIDTH - 320;
+const NUMBER_WIDTH = 454; // 0.8cm
+const MARKS_WIDTH = 1247; // 2.2cm
+const PROMPT_WIDTH = QUESTION_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
+const ANSWER_LINE_HEIGHT = 482; // 0.85cm
 
-type Runs = (TextRun | string)[];
+const NIL: IBorderOptions = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+const LINE: IBorderOptions = { style: BorderStyle.SINGLE, size: 6, color: INK };
+const GRID: ITableBordersOptions = {
+  top: LINE,
+  bottom: LINE,
+  left: LINE,
+  right: LINE,
+  insideHorizontal: LINE,
+  insideVertical: LINE,
+};
+const OUTER_BOX: ITableBordersOptions = {
+  top: LINE,
+  bottom: LINE,
+  left: LINE,
+  right: LINE,
+  insideHorizontal: NIL,
+  insideVertical: NIL,
+};
+const NO_TABLE_BORDERS: ITableBordersOptions = {
+  top: NIL,
+  bottom: NIL,
+  left: NIL,
+  right: NIL,
+  insideHorizontal: NIL,
+  insideVertical: NIL,
+};
+const BOTTOM_CELL_BORDER: ITableCellBorders = {
+  top: NIL,
+  bottom: LINE,
+  left: NIL,
+  right: NIL,
+};
+
+type Alignment = (typeof AlignmentType)[keyof typeof AlignmentType];
+type CellContent = Paragraph | Table;
 
 function run(text: string, opts: { bold?: boolean; italics?: boolean; underline?: boolean } = {}) {
-  return new TextRun({ text, font: FONT, size: SIZE, ...opts });
-}
-function para(text: string, opts: { bold?: boolean; italics?: boolean; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; spacing?: number } = {}) {
-  return new Paragraph({
-    alignment: opts.align,
-    spacing: opts.spacing ? { line: opts.spacing, lineRule: "auto" } : undefined,
-    children: [run(text, { bold: opts.bold, italics: opts.italics })],
+  return new TextRun({
+    text,
+    font: FONT,
+    size: SIZE,
+    ...(opts.bold !== undefined ? { bold: opts.bold } : {}),
+    ...(opts.italics !== undefined ? { italics: opts.italics } : {}),
+    ...(opts.underline ? { underline: {} } : {}),
   });
 }
-function cell(children: (Paragraph | Table)[], opts: { width?: number; borders?: object; span?: number; align?: (typeof AlignmentType)[keyof typeof AlignmentType] } = {}) {
+
+function para(
+  text: string,
+  opts: { bold?: boolean; italics?: boolean; align?: Alignment; spacing?: number } = {},
+) {
+  return new Paragraph({
+    ...(opts.align !== undefined ? { alignment: opts.align } : {}),
+    ...(opts.spacing !== undefined ? { spacing: { line: opts.spacing, lineRule: "auto" } } : {}),
+    children: [
+      run(text, {
+        ...(opts.bold !== undefined ? { bold: opts.bold } : {}),
+        ...(opts.italics !== undefined ? { italics: opts.italics } : {}),
+      }),
+    ],
+  });
+}
+
+function cell(
+  children: CellContent[],
+  opts: {
+    width: number;
+    borders?: ITableCellBorders;
+    span?: number;
+    margins?: { top: number; bottom: number; left: number; right: number };
+    verticalAlign?: TableVerticalAlign;
+  },
+) {
   return new TableCell({
-    columnSpan: opts.span,
-    width: opts.width ? { size: opts.width, type: WidthType.DXA } : undefined,
-    borders: opts.borders ?? NO_BOX,
-    verticalAlign: VerticalAlign.CENTER,
+    ...(opts.span !== undefined ? { columnSpan: opts.span } : {}),
+    width: { size: opts.width, type: WidthType.DXA },
+    ...(opts.borders ? { borders: opts.borders } : {}),
+    ...(opts.margins ? { margins: opts.margins } : {}),
+    verticalAlign: opts.verticalAlign ?? VerticalAlign.CENTER,
     children,
   });
 }
+
 function row(cells: TableCell[], height?: number) {
   return new TableRow({
     children: cells,
-    ...(height ? { height: { value: height, rule: HeightRule.EXACT } } : {}),
+    ...(height !== undefined ? { height: { value: height, rule: HeightRule.EXACT } } : {}),
   });
 }
 
-/** Blanks rendered from [answers]: numbered roman in student mode, answers in teacher mode. */
-function blankRuns(source: string, teacher: boolean): Runs {
-  const runs: Runs = [];
-  parseCloze(source).forEach((part, i, all) => {
+function nativeTable(
+  rows: TableRow[],
+  columnWidths: number[],
+  borders: ITableBordersOptions = NO_TABLE_BORDERS,
+) {
+  return new Table({
+    width: { size: columnWidths.reduce((sum, width) => sum + width, 0), type: WidthType.DXA },
+    columnWidths,
+    borders,
+    rows,
+  });
+}
+
+function blankRuns(source: string, teacher: boolean, numberOffset = 0): TextRun[] {
+  const runs: TextRun[] = [];
+  parseCloze(source).forEach((part) => {
     if (part.answer) {
-      runs.push(run(`(${roman(part.number)}) `));
+      runs.push(run(`(${roman(part.number + numberOffset)}) `));
       runs.push(
-        teacher
-          ? new TextRun({ text: part.text, font: FONT, size: SIZE, bold: true, underline: {} })
-          : run("\u00a0".repeat(6)),
+        new TextRun({
+          text: teacher ? part.text : "\u00a0".repeat(8),
+          font: FONT,
+          size: SIZE,
+          bold: teacher,
+          underline: {},
+        }),
       );
     } else if (part.text) {
       runs.push(run(part.text));
-    } else if (i === all.length - 1) {
-      runs.push(run(""));
     }
   });
   return runs;
 }
 
-function questionContent(block: Block, teacher: boolean): (Paragraph | Table)[] {
-  const content: (Paragraph | Table)[] = [];
-  const [prompt, ...rest] = block.text.split("\n");
-  const body = rest.join("\n");
-  if (block.type === "cloze" && body) {
-    content.push(new Paragraph({ children: blankRuns(prompt, teacher) }));
-  } else {
-    prompt.split("\n").forEach((line) => content.push(para(line)));
-  }
-  if (block.type === "short") {
-    content.push(
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: NO_BOX,
-        children: Array.from({ length: block.lines }, (_, i) =>
-          row([
-            cell(
-              [para(teacher && i === 0 ? block.answer : "", { spacing: 240 })],
-              { borders: { ...NO_BOX, bottom: LINE } },
-            ),
-          ], 482), // 0.85cm
-        ),
-      }),
-    );
-  }
-  if (block.type === "mc") {
-    const indent = { left: 454 };
-    if (block.mcMode === "tick") {
-      (block.tickOptions ?? []).forEach((option) => {
-        const checked = option.checked;
-        content.push(
-          new Paragraph({
-            indent,
-            children: [
-              run(teacher && checked ? "\u2611 " : "\u2610 "),
-              run(option.text),
-            ],
+function summaryBlankRuns(source: string): TextRun[] {
+  return parseCloze(source).flatMap((part) =>
+    part.answer ? [run(`(${roman(part.number)})`)] : part.text ? [run(part.text)] : [],
+  );
+}
+
+function shortAnswerTable(block: Block, teacher: boolean): Table {
+  const starter = block.starter?.trim() ? `${block.starter.trim()} ` : "";
+  const ending = block.ending ?? "";
+  return nativeTable(
+    Array.from({ length: block.lines }, (_, index) => {
+      const children: TextRun[] = [];
+      if (index === 0 && starter) children.push(run(starter));
+      if (teacher && index === 0 && block.answer) {
+        children.push(run(block.answer, { bold: true }));
+      }
+      if (index === block.lines - 1 && ending) children.push(run(ending));
+      if (children.length === 0) children.push(run(""));
+      return row(
+        [
+          cell([new Paragraph({ children })], {
+            width: PROMPT_WIDTH,
+            borders: BOTTOM_CELL_BORDER,
           }),
-        );
-      });
-    } else if (block.mcInline) {
+        ],
+        ANSWER_LINE_HEIGHT,
+      );
+    }),
+    [PROMPT_WIDTH],
+  );
+}
+
+function multipleChoiceContent(block: Block, teacher: boolean, body: string): CellContent[] {
+  const content: CellContent[] = [];
+  const indent = { left: 454 };
+  const mode = block.mcMode ?? (block.mcInline ? "summary" : "single");
+
+  if (mode === "tick") {
+    (block.tickOptions ?? []).forEach((option) => {
       content.push(
         new Paragraph({
           indent,
-          children: choices.flatMap((letter, i): Runs => {
-            const correct = teacher && block.correct === letter;
-            return [
-              run(`${letter} ${block.options[i] ?? ""}${correct ? " \u2713" : ""}`, { bold: correct }),
-              ...(i < choices.length - 1 ? [run("   ")] : []),
-            ];
-          }),
+          children: [run(teacher && option.checked ? "☑ " : "☐ "), run(option.text)],
         }),
       );
-    } else {
-      block.options.forEach((option, i) => {
-        const correct = teacher && block.correct === choices[i];
-        content.push(
-          new Paragraph({
-            indent,
-            children: [run(choices[i], { bold: correct }), run(`  ${option}${correct ? "  \u2713" : ""}`)],
-          }),
-        );
-      });
-    }
+    });
+    return content;
   }
-  if (block.type === "tf") {
-    content.push(
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: BOX,
-        children: [
-          new TableRow({
-            tableHeader: true,
-            children: [
-              cell([para("")], { borders: NO_BOX }),
-              ...(["T", "F", "NG"] as const).map((t) => cell([para(t, { align: AlignmentType.CENTER })], { borders: NO_BOX })),
-            ],
-          }),
-          ...block.statements.map((statement, i) =>
-            row([
-              cell([para(`(${roman(i + 1)}) ${statement.text}`)]),
-              ...(["T", "F", "NG"] as const).map((t) =>
-                cell([para(teacher && statement.answer === t ? "\u2713" : "", { align: AlignmentType.CENTER })]),
-              ),
-            ]),
-          ),
-        ],
-      }),
-    );
-  }
-  if (block.type === "cloze" && body) {
-    content.push(new Paragraph({ spacing: { line: 312, lineRule: "auto" }, children: blankRuns(body, teacher) }));
-  }
-  if (block.type === "proof") {
-    const head = block.proofHead ?? ["Summary", "", "Correction"];
-    content.push(
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: BOX,
-        children: [
-          new TableRow({
-            tableHeader: true,
-            children: [
-              cell([para(head[0], { bold: true })], { borders: NO_BOX }),
-              cell([para(head[1], { bold: true, align: AlignmentType.CENTER })], { borders: NO_BOX, width: 700 }),
-              cell([para(head[2], { bold: true })], { borders: NO_BOX }),
-            ],
-          }),
-          ...block.proofRows.map((r, i) =>
-            row([
-              cell([para(`${r.example ? "(example) " : ""}${r.summary}`)]),
-              cell([para(`(${roman(i + 1)})`, { align: AlignmentType.CENTER })], { width: 700 }),
-              cell([para(teacher && r.answer ? r.answer : "")]),
-            ]),
-          ),
-        ],
-      }),
-    );
-  }
-  if (block.type === "matching") {
-    const choicesFirst = block.matchingLayout === "top";
-    const pairsTable = new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: BOX,
-      children: [
-        new TableRow({
-          tableHeader: true,
+
+  if (mode === "summary") {
+    const source = body || block.text;
+    content.push(new Paragraph({ children: summaryBlankRuns(source) }));
+    const blanks = parseCloze(source).filter((part) => part.answer);
+    blanks.forEach((blank, index) => {
+      const options = (block.options[index] ?? "").split("|").map((option) => option.trim());
+      const correct = blank.text.trim().toUpperCase();
+      content.push(
+        new Paragraph({
+          indent,
           children: [
-            cell([para(block.matchingHead?.[0] ?? "", { bold: true })], { borders: NO_BOX }),
-            cell([para(block.matchingHead?.[2] ?? "Answer", { bold: true })], { borders: NO_BOX, width: 1200 }),
+            run(`(${roman(index + 1)})  `),
+            ...choices.flatMap((letter, choiceIndex) => {
+              const isCorrect = teacher && correct === letter;
+              return [
+                run(`${letter} ${options[choiceIndex] ?? ""}`),
+                ...(isCorrect ? [run(" ✓", { bold: true })] : []),
+                ...(choiceIndex < choices.length - 1 ? [run("   ")] : []),
+              ];
+            }),
           ],
         }),
-        ...block.matchingPairs.map((p) =>
-          row([
-            cell([para(`${p.example ? "(example) " : ""}${p.label ? `${p.label} ` : ""}${p.item}`)]),
-            cell([para(teacher && p.answer ? p.answer : "")], { width: 1200 }),
-          ]),
-        ),
-      ],
+      );
     });
-    const choicesParas = block.matchingChoices.map((choice, i) =>
-      new Paragraph({ indent: { left: 340 }, children: [run(`${matchLetters[i]} `, { bold: false }), run(choice)] }),
-    );
-    content.push(...(choicesFirst ? choicesParas : []), pairsTable, ...(choicesFirst ? [] : choicesParas));
+    return content;
   }
-  if (block.type === "table") {
+
+  block.options.slice(0, 4).forEach((option, index) => {
+    const letter = choices[index] ?? "";
+    const correct = teacher && block.correct === letter;
     content.push(
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: BOX,
+      new Paragraph({
+        indent,
         children: [
-          ...(block.tableHead.length
-            ? [
-                new TableRow({
-                  tableHeader: true,
-                  children: block.tableHead.map((head) => cell([para(head, { bold: true })], { borders: NO_BOX })),
-                }),
-              ]
-            : []),
-          ...block.tableRows.map((r) =>
-            row(
-              r.cells.map((c, j) =>
-                cell(
-                  [new Paragraph({ children: blankRuns(c.text, teacher) })],
-                  { borders: NO_BOX, ...(block.tableRowHeader && j === 0 ? {} : {}) },
-                ),
-              ),
-            ),
-          ),
+          run(letter),
+          run(`  ${option}`),
+          ...(correct ? [run("  ✓", { bold: true })] : []),
         ],
       }),
     );
-  }
-  if (block.type === "table" && body === "" && block.text.includes("\n")) {
-    // prompt-only fallback handled above; nothing extra
-  }
+  });
   return content;
 }
 
-function qabPartChildren(part: PaperPart, numberOffset: number, teacher: boolean, settings: PaperSettings, isLast: boolean): (Paragraph | Table)[] {
-  const numbered = numberBlocks(part.blocks);
-  const marks = part.blocks.reduce((sum, b) => sum + b.marks, 0);
-  const marksText = settings.autoMarks ? String(marks) : part.marksText || String(marks);
-  const instruction = partInstruction(part, numberOffset);
-  const children: (Paragraph | Table)[] = [];
-  const rows: TableRow[] = [
-    row([cell([new Paragraph({ children: [run(instruction), run(`  (${marksText} ${marks === 1 ? "mark" : "marks"})`, { italics: true })] })], { span: 3 })]),
+function truthTable(block: Block, teacher: boolean): Table {
+  const widths = [PROMPT_WIDTH - 1600, 400, 400, 800];
+  return nativeTable(
+    [
+      new TableRow({
+        tableHeader: true,
+        children: [
+          cell([para("")], { width: widths[0]! }),
+          ...truths.map((truth, index) =>
+            cell([para(truth, { align: AlignmentType.CENTER, bold: true })], {
+              width: widths[index + 1]!,
+            }),
+          ),
+        ],
+      }),
+      ...block.statements.map((statement, index) =>
+        row([
+          cell([para(`(${roman(index + 1)}) ${statement.text}`)], { width: widths[0]! }),
+          ...truths.map((truth, truthIndex) =>
+            cell(
+              [
+                para(teacher && statement.answer === truth ? "✓" : "", {
+                  align: AlignmentType.CENTER,
+                  bold: true,
+                }),
+              ],
+              { width: widths[truthIndex + 1]! },
+            ),
+          ),
+        ]),
+      ),
+    ],
+    widths,
+    GRID,
+  );
+}
+
+function proofTable(block: Block, teacher: boolean): Table {
+  const [summaryHead, middleHead, correctionHead] = block.proofHead ?? [
+    "Summary",
+    "",
+    "Correction",
   ];
-  numbered.forEach(({ block, number }) => {
-    const label = block.type === "section" ? "" : `${number + numberOffset}.`;
-    const isSection = block.type === "section";
-    rows.push(
-      row([
-        cell([para(label, { bold: true })], { width: 454 }),
-        cell(
-          isSection
-            ? [para(block.text, { bold: true })]
-            : questionContent(block, teacher),
-          { width: 7900 },
+  const widths = [PROMPT_WIDTH - 2000, 700, 1300];
+  let romanIndex = 0;
+  return nativeTable(
+    [
+      new TableRow({
+        tableHeader: true,
+        children: [summaryHead, middleHead, correctionHead].map((head, index) =>
+          cell(
+            [
+              para(head, {
+                bold: true,
+                ...(index === 1 ? { align: AlignmentType.CENTER } : {}),
+              }),
+            ],
+            { width: widths[index]! },
+          ),
         ),
+      }),
+      ...block.proofRows.map((proofRow) => {
+        const number = proofRow.example ? "" : `(${roman(++romanIndex)})`;
+        const answer = proofRow.example
+          ? proofRow.answer
+            ? `${proofRow.answer} (example)`
+            : "(example)"
+          : teacher
+            ? proofRow.answer
+            : "";
+        return row([
+          cell([para(proofRow.summary)], { width: widths[0]! }),
+          cell([para(number, { align: AlignmentType.CENTER })], { width: widths[1]! }),
+          cell([para(answer, { bold: Boolean(answer) })], { width: widths[2]! }),
+        ]);
+      }),
+    ],
+    widths,
+    GRID,
+  );
+}
+
+function matchingContent(block: Block, teacher: boolean): CellContent[] {
+  const [leftHead, middleHead, answerHead] = block.matchingHead ?? ["Person / Group", "", "Answer"];
+  const widths = [PROMPT_WIDTH - 2000, 700, 1300];
+  let romanIndex = 0;
+  const pairs = nativeTable(
+    [
+      new TableRow({
+        tableHeader: true,
+        children: [leftHead, middleHead, answerHead].map((head, index) =>
+          cell(
+            [
+              para(head, {
+                bold: true,
+                ...(index === 1 ? { align: AlignmentType.CENTER } : {}),
+              }),
+            ],
+            { width: widths[index]! },
+          ),
+        ),
+      }),
+      ...block.matchingPairs.map((pair) => {
+        const number = pair.example ? "" : pair.label?.trim() || `(${roman(++romanIndex)})`;
+        const answer = pair.example
+          ? pair.answer
+            ? `${pair.answer} (example)`
+            : "(example)"
+          : teacher
+            ? pair.answer
+            : "";
+        return row([
+          cell([para(pair.item)], { width: widths[0]! }),
+          cell([para(number, { align: AlignmentType.CENTER })], { width: widths[1]! }),
+          cell([para(answer, { bold: Boolean(answer) })], { width: widths[2]! }),
+        ]);
+      }),
+    ],
+    widths,
+    GRID,
+  );
+  const choiceParagraphs = block.matchingChoices.map(
+    (choice, index) =>
+      new Paragraph({
+        indent: { left: 340 },
+        children: [run(`${matchLetters[index] ?? ""} `), run(choice)],
+      }),
+  );
+  return block.matchingLayout === "top"
+    ? [...choiceParagraphs, pairs]
+    : [pairs, ...choiceParagraphs];
+}
+
+function completionTable(block: Block, teacher: boolean): Table {
+  const columnCount = Math.max(
+    block.tableHead.length,
+    ...block.tableRows.map((tableRow) => tableRow.cells.length),
+    1,
+  );
+  const baseWidth = Math.floor(PROMPT_WIDTH / columnCount);
+  const widths = Array.from({ length: columnCount }, (_, index) =>
+    index === columnCount - 1 ? PROMPT_WIDTH - baseWidth * (columnCount - 1) : baseWidth,
+  );
+  let blankIndex = 0;
+  return nativeTable(
+    [
+      ...(block.tableHead.length
+        ? [
+            new TableRow({
+              tableHeader: true,
+              children: block.tableHead.map((head, index) =>
+                cell([para(head, { bold: true })], { width: widths[index]! }),
+              ),
+            }),
+          ]
+        : []),
+      ...block.tableRows.map((tableRow) =>
+        row(
+          tableRow.cells.map((tableCell, index) => {
+            const parts = parseTable(tableCell.text);
+            const cellBlankCount = parts.filter((part) => part.answer).length;
+            const children = blankRuns(tableCell.text, teacher, blankIndex);
+            blankIndex += cellBlankCount;
+            return cell([new Paragraph({ children })], {
+              width: widths[index]!,
+            });
+          }),
+        ),
+      ),
+    ],
+    widths,
+    GRID,
+  );
+}
+
+function questionContent(block: Block, teacher: boolean): CellContent[] {
+  const [prompt = "", ...rest] = block.text.split("\n");
+  const body = rest.join("\n");
+  const mode = block.mcMode ?? (block.mcInline ? "summary" : "single");
+  const content: CellContent[] = [];
+
+  if (
+    (block.type === "cloze" ||
+      block.type === "table" ||
+      (block.type === "mc" && mode === "summary")) &&
+    !body
+  ) {
+    content.push(
+      para(
+        block.type === "table"
+          ? "Complete the table below."
+          : block.type === "mc"
+            ? "Complete the summary below."
+            : prompt,
+      ),
+    );
+  } else {
+    content.push(para(prompt));
+  }
+
+  if (block.type === "short") content.push(shortAnswerTable(block, teacher));
+  if (block.type === "mc") content.push(...multipleChoiceContent(block, teacher, body));
+  if (block.type === "tf") content.push(truthTable(block, teacher));
+  if (block.type === "cloze" && body) {
+    content.push(
+      new Paragraph({
+        spacing: { line: 312, lineRule: "auto" },
+        children: blankRuns(body, teacher),
+      }),
+    );
+  }
+  if (block.type === "proof") content.push(proofTable(block, teacher));
+  if (block.type === "matching") content.push(...matchingContent(block, teacher));
+  if (block.type === "table") content.push(completionTable(block, teacher));
+  return content;
+}
+
+function questionTable(
+  block: Block,
+  number: number,
+  numberOffset: number,
+  teacher: boolean,
+): Table {
+  const isSection = block.type === "section";
+  const label = isSection ? "" : `${number + numberOffset}.`;
+  return nativeTable(
+    [
+      row([
+        cell([para(label, { bold: true })], {
+          width: NUMBER_WIDTH,
+          verticalAlign: VerticalAlign.TOP,
+        }),
+        cell(isSection ? [para(block.text, { bold: true })] : questionContent(block, teacher), {
+          width: PROMPT_WIDTH,
+          margins: { top: 80, bottom: 80, left: 80, right: 80 },
+          verticalAlign: VerticalAlign.TOP,
+        }),
         cell(
-          [para(!isSection && block.marks > 0 ? `(${block.marks} ${block.marks === 1 ? "mark" : "marks"})` : "", { italics: true, align: AlignmentType.RIGHT })],
-          { width: 1247 },
+          [
+            para(
+              !isSection && block.marks > 0
+                ? `(${block.marks} ${block.marks === 1 ? "mark" : "marks"})`
+                : "",
+              {
+                italics: true,
+                align: AlignmentType.RIGHT,
+              },
+            ),
+          ],
+          { width: MARKS_WIDTH, verticalAlign: VerticalAlign.TOP },
         ),
       ]),
-    );
-  });
-  children.push(
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      columnWidths: [454, 7900, 1247],
-      borders: { ...BOX, insideHorizontal: NIL, insideVertical: NIL },
-      children: rows,
-    }),
+    ],
+    [NUMBER_WIDTH, PROMPT_WIDTH, MARKS_WIDTH],
   );
-  children.push(para(part.endLabel, { bold: true, align: AlignmentType.CENTER }));
+}
+
+function qabPartChildren(
+  part: PaperPart,
+  numberOffset: number,
+  textOffset: number,
+  teacher: boolean,
+  settings: PaperSettings,
+  isLast: boolean,
+): CellContent[] {
+  const numbered = numberBlocks(numberTextSections(part.blocks, textOffset));
+  const marks = part.blocks.reduce((sum, block) => sum + block.marks, 0);
+  const marksText = settings.autoMarks ? String(marks) : part.marksText || String(marks);
+  const instruction = partInstruction(part, numberOffset, textOffset);
+  const questionTables = numbered.map(({ block, number }) =>
+    questionTable(block, number, numberOffset, teacher),
+  );
+  const outerBox = nativeTable(
+    [
+      row([
+        cell(
+          [
+            new Paragraph({
+              children: [
+                run(instruction),
+                run(`  (${marksText} ${marks === 1 ? "mark" : "marks"})`, { italics: true }),
+              ],
+            }),
+            ...questionTables,
+          ],
+          {
+            width: CONTENT_WIDTH,
+            margins: { top: 120, bottom: 120, left: 160, right: 160 },
+          },
+        ),
+      ]),
+    ],
+    [CONTENT_WIDTH],
+    OUTER_BOX,
+  );
+  const children: CellContent[] = [
+    outerBox,
+    para(part.endLabel || `END OF PART ${part.label}`, {
+      bold: true,
+      align: AlignmentType.CENTER,
+    }),
+  ];
   if (isLast && settings.showEndOfPaper) {
     children.push(para("END OF PAPER", { bold: true, align: AlignmentType.CENTER }));
   }
   return children;
 }
 
-function rpPartChildren(part: PaperPart, textStart: number, settings: PaperSettings, isLast: boolean): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [];
-  part.texts.forEach((text, i) => {
-    children.push(para(`Text ${textStart + i}`, { bold: true }));
+function rpPartChildren(
+  part: PaperPart,
+  textStart: number,
+  settings: PaperSettings,
+  isLast: boolean,
+): CellContent[] {
+  const children: CellContent[] = [];
+  part.texts.forEach((text, index) => {
+    children.push(para(`Text ${textStart + index}`, { bold: true }));
     children.push(para(text.title, { bold: true }));
     text.body
       .split(/\n\s*\n/)
-      .filter((p) => p.trim())
-      .forEach((paragraph, pIndex) => {
+      .filter((paragraph) => paragraph.trim())
+      .forEach((paragraph, paragraphIndex) => {
         children.push(
           new Paragraph({
             alignment: AlignmentType.JUSTIFIED,
             spacing: { line: 312, lineRule: "auto" },
-            children: [run(`[${pIndex + 1}] `, { bold: true }), run(paragraph.trim())],
+            children: [run(`[${paragraphIndex + 1}] `, { bold: true }), run(paragraph.trim())],
           }),
         );
       });
   });
-  children.push(para(`END OF READING PASSAGE FOR PART ${part.label}`, { bold: true, align: AlignmentType.CENTER }));
+  children.push(
+    para(`END OF READING PASSAGE FOR PART ${part.label}`, {
+      bold: true,
+      align: AlignmentType.CENTER,
+    }),
+  );
   if (isLast && settings.showEndOfPaper) {
     children.push(para("END OF READING PASSAGES", { bold: true, align: AlignmentType.CENTER }));
   }
   return children;
 }
 
-function pageHeader(part: PaperPart, settings: PaperSettings, reading: boolean) {
-  const info = [settings.title, settings.language, part.paperLine ?? settings.paperLine, settings.bookLine];
+function pageHeader(part: PaperPart, settings: PaperSettings, reading: boolean): Header {
+  const info = [
+    settings.title,
+    settings.language,
+    part.paperLine ?? settings.paperLine,
+    settings.bookLine,
+  ];
+  const widths = [CONTENT_WIDTH - 3000, 2200, 800];
   return new Header({
     children: [
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: NO_BOX,
-        children: [
+      nativeTable(
+        [
           row([
-            cell([para(info[0], { bold: true }), ...info.slice(1).map((line) => para(line))], { width: 6500 }),
-            ...(reading
-              ? [cell([para("")], { width: 2500 })]
-              : [
-                  new TableCell({
-                    width: { size: 2500, type: WidthType.DXA },
-                    borders: { top: LINE, bottom: LINE, left: LINE, right: LINE },
-                    verticalAlign: VerticalAlign.CENTER,
-                    children: [para(part.label, { bold: true, align: AlignmentType.CENTER }), para(part.subtitle, { align: AlignmentType.CENTER })],
-                  }),
-                ]),
-            cell([para("")], { width: 900 }),
+            cell([para(info[0]!, { bold: true }), ...info.slice(1).map((line) => para(line))], {
+              width: widths[0]!,
+            }),
+            reading
+              ? cell([para("")], { width: widths[1]! })
+              : new TableCell({
+                  width: { size: widths[1]!, type: WidthType.DXA },
+                  borders: { top: LINE, bottom: LINE, left: LINE, right: LINE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    para(part.label, { bold: true, align: AlignmentType.CENTER }),
+                    para(part.subtitle, { align: AlignmentType.CENTER }),
+                  ],
+                }),
+            cell([para("")], { width: widths[2]! }),
           ]),
         ],
-      }),
+        widths,
+      ),
     ],
   });
 }
 
-function pageFooter(part: PaperPart, settings: PaperSettings) {
+function pageFooter(part: PaperPart, settings: PaperSettings): Footer {
   const prefix = part.footerPrefix ?? settings.footerPrefix;
+  const widths = [3213, 3212, 3213];
   return new Footer({
     children: [
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: NO_BOX,
-        children: [
+      nativeTable(
+        [
           row([
-            cell([para(prefix)], { width: 3600 }),
+            cell([para(prefix)], { width: widths[0]! }),
             cell(
               [
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   children: [
-                    new TextRun({ text: "Page ", font: FONT, size: SIZE }),
+                    run("Page "),
                     new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: SIZE }),
-                    new TextRun({ text: " of ", font: FONT, size: SIZE }),
+                    run(" of "),
                     new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: SIZE }),
                   ],
                 }),
               ],
-              { width: 3600 },
+              { width: widths[1]! },
             ),
-            cell([para("")], { width: 3600 }),
+            cell([para("")], { width: widths[2]! }),
           ]),
         ],
-      }),
+        widths,
+      ),
     ],
   });
 }
 
-export async function exportDocx(options: {
+export interface DocxExportOptions {
   parts: PaperPart[];
   settings: PaperSettings;
   reading: boolean;
   teacher: boolean;
-}) {
+}
+
+export function docxFilename({
+  parts,
+  settings,
+  reading,
+}: Pick<DocxExportOptions, "parts" | "settings" | "reading">): string {
+  const source = parts[0]?.code || settings.code || settings.footerPrefix || "exam-paper";
+  const base = source.replace(/-+$/, "").replace(/[\\/:*?"<>|]/g, "-") || "exam-paper";
+  return `${base}_${reading ? "RP" : "QAB"}.docx`;
+}
+
+export function createPaperDocument(options: DocxExportOptions): Document {
   const { parts, settings, reading, teacher } = options;
   const questionOffsets: number[] = [];
   const textOffsets: number[] = [];
-  parts.reduce((acc, p) => {
-    questionOffsets.push(acc);
-    return acc + p.blocks.filter((b) => b.type !== "section").length;
+  parts.reduce((count, part) => {
+    questionOffsets.push(count);
+    return count + part.blocks.filter((block) => block.type !== "section").length;
   }, 0);
-  parts.reduce((acc, p) => {
-    textOffsets.push(acc);
-    return acc + p.texts.length;
+  parts.reduce((count, part) => {
+    textOffsets.push(count + 1);
+    return count + partTextCount(part);
   }, 0);
 
-  const doc = new Document({
+  return new Document({
     styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: parts.map((part, i) => ({
+    sections: parts.map((part, index) => ({
       properties: {
+        type: SectionType.NEXT_PAGE,
         page: {
-          size: { width: 11906, height: 16838 }, // A4 portrait
-          margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 },
+          size: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
+          margin: {
+            top: PAGE_MARGIN,
+            bottom: PAGE_MARGIN,
+            left: PAGE_MARGIN,
+            right: PAGE_MARGIN,
+          },
         },
         ...(reading
           ? { lineNumbers: { countBy: 5, restart: LineNumberRestartFormat.NEW_PAGE } }
@@ -425,18 +729,27 @@ export async function exportDocx(options: {
       headers: { default: pageHeader(part, settings, reading) },
       footers: { default: pageFooter(part, settings) },
       children: reading
-        ? rpPartChildren(part, textOffsets[i] ?? 0, settings, i === parts.length - 1)
-        : qabPartChildren(part, questionOffsets[i] ?? 0, teacher, settings, i === parts.length - 1),
+        ? rpPartChildren(part, textOffsets[index] ?? 1, settings, index === parts.length - 1)
+        : qabPartChildren(
+            part,
+            questionOffsets[index] ?? 0,
+            textOffsets[index] ?? 1,
+            teacher,
+            settings,
+            index === parts.length - 1,
+          ),
     })),
   });
+}
 
-  const blob = await Packer.toBlob(doc);
-  const base = (parts[0]?.code ?? settings.code ?? settings.footerPrefix.replace(/-+$/, "")).replace(/-+$/, "");
-  const name = `${base.replace(/[\\/:*?"<>|]/g, "-")}_${reading ? "RP" : "QAB"}.docx`;
+export async function exportDocx(options: DocxExportOptions): Promise<void> {
+  const blob = await Packer.toBlob(createPaperDocument(options));
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = name;
+  link.download = docxFilename(options);
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }

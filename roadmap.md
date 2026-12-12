@@ -10,3 +10,4 @@
 - [x] Verify the English cover-page tip is visible on screen and hidden in print.
 - [ ] Harden part rename syncing, including missing end labels and embedded code segments.
 - [ ] Count both passages and standard Text N dividers in cross-part numbering.
+- [x] Verify native Word downloads for both modes, all parts and teacher answers.

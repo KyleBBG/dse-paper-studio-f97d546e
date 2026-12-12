@@ -513,9 +513,14 @@ function Index() {
               Live preview
             </div>
             <div className="mode-tabs" role="group" aria-label="Preview mode">
-              <Button variant="ghost" onClick={exportWord} disabled={exportingDocx} title="Export as Word (.docx)">
+              <Button
+                variant="ghost"
+                onClick={exportWord}
+                disabled={exportingDocx}
+                title="Export as Word (.docx)"
+              >
                 <FileType2 />
-                {exportingDocx ? "Exporting…" : "Export Word"}
+                {exportingDocx ? "Exporting…" : "Export Word (.docx)"}
               </Button>
               <Button
                 variant="ghost"
