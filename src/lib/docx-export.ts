@@ -39,7 +39,9 @@ import {
 
 const FONT = "Times New Roman";
 const SIZE = 23; // 11.5pt in half-points
+const LINE_NUM_SIZE = 18; // 9pt in half-points
 const INK = "000000";
+const ANSWER_COLOR = "C82829";
 const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
 const PAGE_MARGIN = 1134;
@@ -86,11 +88,21 @@ const BOTTOM_CELL_BORDER: ITableCellBorders = {
 type Alignment = (typeof AlignmentType)[keyof typeof AlignmentType];
 type CellContent = Paragraph | Table;
 
-function run(text: string, opts: { bold?: boolean; italics?: boolean; underline?: boolean } = {}) {
+function run(
+  text: string,
+  opts: {
+    bold?: boolean;
+    italics?: boolean;
+    underline?: boolean;
+    color?: string;
+    size?: number;
+  } = {},
+) {
   return new TextRun({
     text,
     font: FONT,
-    size: SIZE,
+    size: opts.size ?? SIZE,
+    color: opts.color ?? INK,
     ...(opts.bold !== undefined ? { bold: opts.bold } : {}),
     ...(opts.italics !== undefined ? { italics: opts.italics } : {}),
     ...(opts.underline ? { underline: {} } : {}),
@@ -99,7 +111,14 @@ function run(text: string, opts: { bold?: boolean; italics?: boolean; underline?
 
 function para(
   text: string,
-  opts: { bold?: boolean; italics?: boolean; align?: Alignment; spacing?: number } = {},
+  opts: {
+    bold?: boolean;
+    italics?: boolean;
+    align?: Alignment;
+    spacing?: number;
+    color?: string;
+    size?: number;
+  } = {},
 ) {
   return new Paragraph({
     ...(opts.align !== undefined ? { alignment: opts.align } : {}),
@@ -108,6 +127,8 @@ function para(
       run(text, {
         ...(opts.bold !== undefined ? { bold: opts.bold } : {}),
         ...(opts.italics !== undefined ? { italics: opts.italics } : {}),
+        ...(opts.color !== undefined ? { color: opts.color } : {}),
+        ...(opts.size !== undefined ? { size: opts.size } : {}),
       }),
     ],
   });
@@ -157,13 +178,14 @@ function blankRuns(source: string, teacher: boolean, numberOffset = 0): TextRun[
   const runs: TextRun[] = [];
   parseCloze(source).forEach((part) => {
     if (part.answer) {
-      runs.push(run(`(${roman(part.number + numberOffset)}) `));
+      runs.push(run(`(${roman(part.number + numberOffset)}) `, { bold: false }));
       runs.push(
         new TextRun({
           text: teacher ? part.text : "\u00a0".repeat(8),
           font: FONT,
           size: SIZE,
           bold: teacher,
+          color: teacher ? ANSWER_COLOR : INK,
           underline: {},
         }),
       );
@@ -188,7 +210,7 @@ function shortAnswerTable(block: Block, teacher: boolean): Table {
       const children: TextRun[] = [];
       if (index === 0 && starter) children.push(run(starter));
       if (teacher && index === 0 && block.answer) {
-        children.push(run(block.answer, { bold: true }));
+        children.push(run(block.answer, { bold: true, color: ANSWER_COLOR }));
       }
       if (index === block.lines - 1 && ending) children.push(run(ending));
       if (children.length === 0) children.push(run(""));
@@ -207,23 +229,26 @@ function shortAnswerTable(block: Block, teacher: boolean): Table {
 }
 
 function multipleChoiceContent(block: Block, teacher: boolean, body: string): CellContent[] {
-  const content: CellContent[] = [];
-  const indent = { left: 454 };
   const mode = block.mcMode ?? (block.mcInline ? "summary" : "single");
 
   if (mode === "tick") {
-    (block.tickOptions ?? []).forEach((option) => {
-      content.push(
-        new Paragraph({
-          indent,
-          children: [run(teacher && option.checked ? "☑ " : "☐ "), run(option.text)],
-        }),
-      );
+    return (block.tickOptions ?? []).map((option) => {
+      const checked = Boolean(teacher && option.checked);
+      return new Paragraph({
+        indent: { left: 454 },
+        children: [
+          run(checked ? "☑ " : "☐ ", {
+            bold: checked,
+            ...(checked ? { color: ANSWER_COLOR } : {}),
+          }),
+          run(option.text),
+        ],
+      });
     });
-    return content;
   }
 
   if (mode === "summary") {
+    const content: CellContent[] = [];
     const source = body || block.text;
     content.push(new Paragraph({ children: summaryBlankRuns(source) }));
     const blanks = parseCloze(source).filter((part) => part.answer);
@@ -232,14 +257,15 @@ function multipleChoiceContent(block: Block, teacher: boolean, body: string): Ce
       const correct = blank.text.trim().toUpperCase();
       content.push(
         new Paragraph({
-          indent,
+          indent: { left: 454 },
           children: [
             run(`(${roman(index + 1)})  `),
             ...choices.flatMap((letter, choiceIndex) => {
-              const isCorrect = teacher && correct === letter;
+              const isCorrect = Boolean(teacher && correct === letter);
               return [
-                run(`${letter} ${options[choiceIndex] ?? ""}`),
-                ...(isCorrect ? [run(" ✓", { bold: true })] : []),
+                run(letter, { bold: false }),
+                run(` ${options[choiceIndex] ?? ""}`),
+                ...(isCorrect ? [run(" ✓", { bold: true, color: ANSWER_COLOR })] : []),
                 ...(choiceIndex < choices.length - 1 ? [run("   ")] : []),
               ];
             }),
@@ -250,21 +276,55 @@ function multipleChoiceContent(block: Block, teacher: boolean, body: string): Ce
     return content;
   }
 
-  block.options.slice(0, 4).forEach((option, index) => {
+  const leftWidth = PROMPT_WIDTH - 1440;
+  const circleColWidth = 360;
+  const optionRows = block.options.slice(0, 4).map((option, index) => {
     const letter = choices[index] ?? "";
-    const correct = teacher && block.correct === letter;
-    content.push(
-      new Paragraph({
-        indent,
-        children: [
-          run(letter),
-          run(`  ${option}`),
-          ...(correct ? [run("  ✓", { bold: true })] : []),
-        ],
-      }),
-    );
+    return new Paragraph({
+      children: [
+        run(letter, { bold: false }),
+        run(`   ${option}`),
+      ],
+    });
   });
-  return content;
+
+  const gridHeader = row(
+    choices.map((letter) =>
+      cell([para(letter, { align: AlignmentType.CENTER, bold: false })], {
+        width: circleColWidth,
+      }),
+    ),
+  );
+
+  const gridCircles = row(
+    choices.map((letter) => {
+      const isCorrect = Boolean(teacher && block.correct === letter);
+      return cell(
+        [
+          para(isCorrect ? "●" : "○", {
+            align: AlignmentType.CENTER,
+            bold: isCorrect,
+            color: isCorrect ? ANSWER_COLOR : INK,
+          }),
+        ],
+        { width: circleColWidth },
+      );
+    }),
+  );
+
+  const rightGrid = nativeTable([gridHeader, gridCircles], Array(4).fill(circleColWidth));
+
+  return [
+    nativeTable(
+      [
+        row([
+          cell(optionRows, { width: leftWidth, verticalAlign: VerticalAlign.TOP }),
+          cell([rightGrid], { width: 1440, verticalAlign: VerticalAlign.BOTTOM }),
+        ]),
+      ],
+      [leftWidth, 1440],
+    ),
+  ];
 }
 
 function truthTable(block: Block, teacher: boolean): Table {
@@ -285,17 +345,19 @@ function truthTable(block: Block, teacher: boolean): Table {
       ...block.statements.map((statement, index) =>
         row([
           cell([para(`(${roman(index + 1)}) ${statement.text}`)], { width: widths[0]! }),
-          ...truths.map((truth, truthIndex) =>
-            cell(
+          ...truths.map((truth, truthIndex) => {
+            const isCorrect = Boolean(teacher && statement.answer === truth);
+            return cell(
               [
-                para(teacher && statement.answer === truth ? "✓" : "", {
+                para(isCorrect ? "✓" : "", {
                   align: AlignmentType.CENTER,
-                  bold: true,
+                  bold: isCorrect,
+                  color: isCorrect ? ANSWER_COLOR : INK,
                 }),
               ],
               { width: widths[truthIndex + 1]! },
-            ),
-          ),
+            );
+          }),
         ]),
       ),
     ],
@@ -330,17 +392,26 @@ function proofTable(block: Block, teacher: boolean): Table {
       }),
       ...block.proofRows.map((proofRow) => {
         const number = proofRow.example ? "" : `(${roman(++romanIndex)})`;
-        const answer = proofRow.example
-          ? proofRow.answer
-            ? `${proofRow.answer} (example)`
-            : "(example)"
-          : teacher
+        const showAnswer = proofRow.example || teacher;
+        const answer = showAnswer
+          ? proofRow.example
             ? proofRow.answer
-            : "";
+              ? `${proofRow.answer} (example)`
+              : "(example)"
+            : proofRow.answer
+          : "";
         return row([
           cell([para(proofRow.summary)], { width: widths[0]! }),
           cell([para(number, { align: AlignmentType.CENTER })], { width: widths[1]! }),
-          cell([para(answer, { bold: Boolean(answer) })], { width: widths[2]! }),
+          cell(
+            [
+              para(answer, {
+                bold: Boolean(answer),
+                color: answer ? ANSWER_COLOR : INK,
+              }),
+            ],
+            { width: widths[2]! },
+          ),
         ]);
       }),
     ],
@@ -371,17 +442,26 @@ function matchingContent(block: Block, teacher: boolean): CellContent[] {
       }),
       ...block.matchingPairs.map((pair) => {
         const number = pair.example ? "" : pair.label?.trim() || `(${roman(++romanIndex)})`;
-        const answer = pair.example
-          ? pair.answer
-            ? `${pair.answer} (example)`
-            : "(example)"
-          : teacher
+        const showAnswer = pair.example || teacher;
+        const answer = showAnswer
+          ? pair.example
             ? pair.answer
-            : "";
+              ? `${pair.answer} (example)`
+              : "(example)"
+            : pair.answer
+          : "";
         return row([
           cell([para(pair.item)], { width: widths[0]! }),
           cell([para(number, { align: AlignmentType.CENTER })], { width: widths[1]! }),
-          cell([para(answer, { bold: Boolean(answer) })], { width: widths[2]! }),
+          cell(
+            [
+              para(answer, {
+                bold: Boolean(answer),
+                color: answer ? ANSWER_COLOR : INK,
+              }),
+            ],
+            { width: widths[2]! },
+          ),
         ]);
       }),
     ],
@@ -392,7 +472,7 @@ function matchingContent(block: Block, teacher: boolean): CellContent[] {
     (choice, index) =>
       new Paragraph({
         indent: { left: 340 },
-        children: [run(`${matchLetters[index] ?? ""} `), run(choice)],
+        children: [run(`${matchLetters[index] ?? ""}`, { bold: false }), run(`   ${choice}`)],
       }),
   );
   return block.matchingLayout === "top"
@@ -582,6 +662,8 @@ function rpPartChildren(
   isLast: boolean,
 ): CellContent[] {
   const children: CellContent[] = [];
+  let lineCounter = 0;
+
   part.texts.forEach((text, index) => {
     children.push(para(`Text ${textStart + index}`, { bold: true }));
     children.push(para(text.title, { bold: true }));
@@ -589,11 +671,19 @@ function rpPartChildren(
       .split(/\n\s*\n/)
       .filter((paragraph) => paragraph.trim())
       .forEach((paragraph, paragraphIndex) => {
+        lineCounter += 1;
+        const showLineFiveMarker = lineCounter % 5 === 0;
         children.push(
           new Paragraph({
             alignment: AlignmentType.JUSTIFIED,
             spacing: { line: 312, lineRule: "auto" },
-            children: [run(`[${paragraphIndex + 1}] `, { bold: true }), run(paragraph.trim())],
+            children: [
+              ...(showLineFiveMarker
+                ? [run(`[Line ${lineCounter}] `, { size: LINE_NUM_SIZE })]
+                : []),
+              run(`[${paragraphIndex + 1}] `, { bold: true }),
+              run(paragraph.trim()),
+            ],
           }),
         );
       });
@@ -610,7 +700,7 @@ function rpPartChildren(
   return children;
 }
 
-function pageHeader(part: PaperPart, settings: PaperSettings, reading: boolean): Header {
+function firstPageHeader(part: PaperPart, settings: PaperSettings, reading: boolean): Header {
   const info = [
     settings.title,
     settings.language,
@@ -646,8 +736,17 @@ function pageHeader(part: PaperPart, settings: PaperSettings, reading: boolean):
   });
 }
 
+function runningPageHeader(part: PaperPart, settings: PaperSettings, reading: boolean): Header {
+  const titleLine = `${settings.title} — ${settings.language} (${part.paperLine ?? settings.paperLine}${
+    reading ? " · Reading Passages" : ""
+  })`;
+  return new Header({
+    children: [para(titleLine, { align: AlignmentType.LEFT })],
+  });
+}
+
 function pageFooter(part: PaperPart, settings: PaperSettings): Footer {
-  const prefix = part.footerPrefix ?? settings.footerPrefix;
+  const prefix = (part.footerPrefix ?? settings.footerPrefix).replace(/-+$/, "");
   const widths = [3213, 3212, 3213];
   return new Footer({
     children: [
@@ -713,6 +812,7 @@ export function createPaperDocument(options: DocxExportOptions): Document {
     sections: parts.map((part, index) => ({
       properties: {
         type: SectionType.NEXT_PAGE,
+        titlePage: true,
         page: {
           size: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
           margin: {
@@ -726,8 +826,14 @@ export function createPaperDocument(options: DocxExportOptions): Document {
           ? { lineNumbers: { countBy: 5, restart: LineNumberRestartFormat.NEW_PAGE } }
           : {}),
       },
-      headers: { default: pageHeader(part, settings, reading) },
-      footers: { default: pageFooter(part, settings) },
+      headers: {
+        first: firstPageHeader(part, settings, reading),
+        default: runningPageHeader(part, settings, reading),
+      },
+      footers: {
+        first: pageFooter(part, settings),
+        default: pageFooter(part, settings),
+      },
       children: reading
         ? rpPartChildren(part, textOffsets[index] ?? 1, settings, index === parts.length - 1)
         : qabPartChildren(
