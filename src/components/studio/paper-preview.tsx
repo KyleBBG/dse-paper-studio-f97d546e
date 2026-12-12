@@ -324,9 +324,7 @@ export function Question({
                 </thead>
                 <tbody>
                   {block.matchingPairs.map((pair) => {
-                    const numLabel = pair.example
-                      ? ""
-                      : pair.label?.trim() || `(${roman(++romanIndex)})`;
+                    const numLabel = pair.example ? "" : `(${roman(++romanIndex)})`;
                     const answerText = pair.example
                       ? pair.answer
                         ? `${pair.answer} (example)`
@@ -416,8 +414,7 @@ function Footer({
   totalPages: number;
   reading: boolean;
 }) {
-  const current = settings.startPage + page - 1;
-  const total = settings.startPage + Math.max(1, totalPages) - 1;
+  const total = Math.max(1, totalPages);
   return (
     <footer className="paper-footer">
       <div className="footer-row">
@@ -426,7 +423,7 @@ function Footer({
           {page}
         </span>
         <span>
-          Page {current} of {total}
+          Page {page} of {total}
         </span>
         <span>{reading ? "Reading Passages" : ""}</span>
       </div>
