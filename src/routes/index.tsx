@@ -5,6 +5,7 @@ import {
   Check,
   Download,
   FileText,
+  FileType2,
   History,
   Layers2,
   Printer,
@@ -28,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
+import { exportDocx } from "@/lib/docx-export";
 import {
   createBlock,
   createPart,
@@ -345,6 +347,13 @@ function Index() {
     };
     reader.readAsText(file);
   };
+  const [exportingDocx, setExportingDocx] = useState(false);
+  const exportWord = () => {
+    setExportingDocx(true);
+    exportDocx({ parts, settings, reading, teacher })
+      .catch(() => setLoadError("Could not generate the Word file."))
+      .finally(() => setExportingDocx(false));
+  };
   const printPaper = () => {
     setExportLog((log) =>
       [
@@ -504,6 +513,10 @@ function Index() {
               Live preview
             </div>
             <div className="mode-tabs" role="group" aria-label="Preview mode">
+              <Button variant="ghost" onClick={exportWord} disabled={exportingDocx} title="Export as Word (.docx)">
+                <FileType2 />
+                {exportingDocx ? "Exporting…" : "Export Word"}
+              </Button>
               <Button
                 variant="ghost"
                 data-active={!teacher}
