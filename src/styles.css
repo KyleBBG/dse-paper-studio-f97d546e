@@ -330,6 +330,28 @@
   background: var(--accent);
   color: var(--primary);
 }
+.question-chip[data-type="section"] {
+  background: color-mix(in oklch, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+.question-chip[data-type="mc"] {
+  background: oklch(0.95 0.03 240);
+  color: oklch(0.45 0.11 240);
+}
+.question-chip[data-type="tf"] {
+  background: oklch(0.95 0.03 295);
+  color: oklch(0.46 0.11 295);
+}
+.question-chip[data-type="cloze"],
+.question-chip[data-type="table"] {
+  background: oklch(0.95 0.03 160);
+  color: oklch(0.42 0.09 160);
+}
+.question-chip[data-type="proof"],
+.question-chip[data-type="matching"] {
+  background: oklch(0.95 0.035 65);
+  color: oklch(0.48 0.1 65);
+}
 .block-kind {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -579,6 +601,22 @@
   color: var(--destructive);
   opacity: 1;
 }
+.part-remove[data-confirm] {
+  opacity: 1;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--destructive);
+  padding: 0 4px;
+}
+.part-tabs button[draggable="true"] {
+  cursor: grab;
+}
+.part-tabs button[data-dragging] {
+  opacity: 0.45;
+}
+.part-tabs button[data-drop-target] {
+  box-shadow: inset 2px 0 0 var(--primary);
+}
 .page-caption {
   width: 794px;
   max-width: 100%;
@@ -608,52 +646,6 @@
   font-size: 15px;
   line-height: 1.42;
   box-shadow: var(--paper-shadow);
-}
-.paper-header {
-  position: relative;
-  margin-bottom: 31px;
-  padding-right: 105px;
-}
-.paper-titles {
-  text-align: center;
-  padding-top: 2px;
-  font-weight: bold;
-  line-height: 1.42;
-  font-size: 18px;
-}
-.paper-titles .exam-title {
-  margin-bottom: 5px;
-  font-size: 21px;
-}
-.paper-titles .book-title {
-  margin-top: 8px;
-  font-size: 17px;
-}
-.paper-titles .subtitle {
-  font-size: 14px;
-  margin-top: 4px;
-}
-.part-badge {
-  position: absolute;
-  right: 1px;
-  top: -7px;
-  width: 80px;
-  text-align: center;
-}
-.part-badge strong {
-  font-size: 68px;
-  font-weight: bold;
-  line-height: 1.1;
-}
-.part-badge div {
-  margin-top: 8px;
-  font-size: 16px;
-}
-.paper-instruction {
-  font-size: 15px;
-  margin-top: 28px;
-  font-weight: bold;
-  margin-right: -105px;
 }
 .page-head {
   display: grid;
@@ -704,14 +696,22 @@
   padding: 20px 24px 16px;
 }
 .frame-instruction {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
   font-weight: normal;
   margin-bottom: 20px;
+}
+.frame-instruction-text {
+  flex: 1;
+  min-width: 0;
 }
 .frame-marks {
   font-style: italic;
   font-weight: normal;
-  margin-left: 1.75rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .frame-part-name {
   font-family: Arial, Helvetica, sans-serif;
@@ -782,6 +782,7 @@
 }
 .paper-question {
   break-inside: avoid;
+  page-break-inside: avoid;
   margin-bottom: 24px;
 }
 .question-prompt {
@@ -806,11 +807,17 @@
 .matching-letter,
 .completion-table th,
 .truth-table th:not(:first-child),
-.statement-number {
+.statement-number,
+.matching-top-num,
+.reading-part-title,
+.reading-text-label,
+.reading-line-number,
+.paper-footer {
   font-family: Arial, Helvetica, sans-serif;
 }
 .question-marks {
   white-space: nowrap;
+  flex-shrink: 0;
   margin-left: 7px;
   font-style: italic;
   font-family: var(--font-paper);
@@ -827,18 +834,21 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
+  border-bottom: none;
 }
-.sentence-starter {
+.sentence-starter,
+.sentence-ending {
   flex-shrink: 0;
   color: var(--paper-ink);
+  font-family: var(--font-paper);
+  font-size: 15px;
+  line-height: 1.42;
 }
 .sentence-fill {
   flex: 1;
   min-width: 0;
-}
-.sentence-ending {
-  flex-shrink: 0;
-  color: var(--paper-ink);
+  border-bottom: 1px solid var(--paper-ink);
+  padding-bottom: 1px;
 }
 .model-answer {
   color: var(--answer);
@@ -884,6 +894,66 @@
   color: var(--answer);
   background: color-mix(in oklch, var(--answer) 16%, var(--paper));
   box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--answer) 40%, var(--paper));
+  font-weight: bold;
+}
+.mc-inline-slot {
+  display: inline-block;
+  border-bottom: 1px solid var(--paper-ink);
+  min-width: 56px;
+  padding: 0 12px;
+  text-align: center;
+  line-height: 1.25;
+  margin: 0 3px;
+}
+.mc-inline-rows {
+  margin-left: 26px;
+  margin-top: 14px;
+  display: grid;
+  gap: 14px;
+}
+.mc-inline-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 20px;
+}
+.mc-inline-row .statement-number {
+  padding-top: 1px;
+}
+.mc-inline-row .mc-grid {
+  align-content: end;
+  padding-bottom: 2px;
+}
+.tick-grid {
+  margin-left: 26px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+}
+.tick-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+.exam-tickbox {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--paper-ink);
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+}
+.exam-tickbox.correct {
+  border-color: var(--answer);
+  color: var(--answer);
+  background: color-mix(in oklch, var(--answer) 16%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--answer) 40%, var(--paper));
   font-weight: bold;
 }
 .truth-table {
@@ -934,6 +1004,121 @@
   line-height: 1.4;
   margin: 0 3px;
 }
+.proof-table {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+  border-collapse: collapse;
+  border: 1px solid var(--paper-ink);
+}
+.proof-table th,
+.proof-table td {
+  border: 1px solid var(--paper-ink);
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+.proof-table th {
+  text-align: left;
+  font-weight: bold;
+}
+.proof-table th:nth-child(2),
+.proof-table td.row-roman {
+  width: 44px;
+  text-align: center;
+  font-family: var(--font-paper);
+}
+.proof-table th:last-child,
+.proof-table td:last-child {
+  min-width: 130px;
+  width: 150px;
+  text-align: center;
+}
+.matching-layout {
+  margin-left: 26px;
+  display: grid;
+  gap: 14px;
+}
+.matching-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--paper-ink);
+}
+.matching-table th,
+.matching-table td {
+  border: 1px solid var(--paper-ink);
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+.matching-table th {
+  text-align: left;
+  font-weight: bold;
+}
+.matching-table th:nth-child(2),
+.matching-table td.row-roman {
+  width: 44px;
+  text-align: center;
+  font-family: var(--font-paper);
+}
+.matching-table th:last-child,
+.matching-table td:last-child {
+  min-width: 120px;
+  width: 145px;
+  text-align: center;
+}
+.matching-comments {
+  display: grid;
+  gap: 6px;
+  padding-left: 4px;
+}
+.matching-comment {
+  display: flex;
+  gap: 8px;
+  line-height: 1.45;
+}
+.matching-letter {
+  font-weight: bold;
+  min-width: 18px;
+}
+.matching-top-choices {
+  padding: 8px 12px;
+  border: 1px solid var(--paper-ink);
+  background: var(--paper);
+}
+.matching-top-items {
+  display: grid;
+  gap: 10px;
+}
+.matching-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.matching-top-num {
+  min-width: 28px;
+}
+.matching-top-text {
+  margin-right: 4px;
+}
+.completion-table {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+  border-collapse: collapse;
+  border: 1px solid var(--paper-ink);
+}
+.completion-table th,
+.completion-table td {
+  border: 1px solid var(--paper-ink);
+  padding: 6px 8px;
+  vertical-align: middle;
+  text-align: left;
+}
+.completion-table th {
+  font-weight: bold;
+}
+.completion-table tbody th {
+  font-weight: bold;
+  background: color-mix(in oklch, var(--paper-ink) 4%, var(--paper));
+}
 .paper-footer {
   position: absolute;
   left: 33px;
@@ -956,6 +1141,7 @@
   font-size: 16px;
   font-weight: bold;
   margin-top: 28px;
+  font-family: var(--font-paper);
 }
 .end-paper {
   margin-top: 2px;
@@ -973,20 +1159,19 @@
   visibility: hidden;
 }
 .reading-page-body {
-  font-family: "Times New Roman", Times, serif;
+  font-family: var(--font-paper);
 }
 .reading-part-banner {
   margin-bottom: 14px;
 }
 .reading-part-title {
-  font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.3px;
   margin-bottom: 6px;
 }
 .reading-part-instruction {
-  font-family: "Times New Roman", Times, serif;
+  font-family: var(--font-paper);
   font-size: 13.5px;
   line-height: 1.35;
 }
@@ -994,35 +1179,85 @@
   display: none;
 }
 .reading-text-label {
-  font-family: Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-weight: 700;
   margin-bottom: 2px;
 }
 .reading-headline {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-paper);
   font-weight: 700;
   font-size: 15.5px;
   margin: 4px 0 10px;
 }
+.reading-headline-title {
+  font-family: var(--font-paper);
+}
 .reading-line {
   display: grid;
-  grid-template-columns: 24px 1fr;
+  align-items: baseline;
+  grid-template-columns: 28px 1fr;
   font-size: 12.5px;
   line-height: 17px;
 }
 .reading-line-number {
-  font-family: "Times New Roman", Times, serif;
   font-size: 11px;
   line-height: 17px;
   color: var(--paper-ink);
+  font-variant-numeric: tabular-nums;
+}
+.reading-line-text {
+  font-family: var(--font-paper);
 }
 .reading-para-num {
+  font-weight: 700;
   font-size: 11.5px;
-  margin-right: 1px;
+  margin-right: 2px;
+}
+.reading-subheading .reading-line-text {
+  font-weight: 700;
+  margin-top: 4px;
 }
 .reading-gap {
   height: 8px;
+}
+.end-part.reading-end-part {
+  text-align: center;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 28px;
+  font-family: var(--font-paper);
+}
+.break-top-banner {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(680px, calc(100vw - 32px));
+  padding: 11px 16px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklch, var(--primary) 35%, var(--border));
+  border-left: 4px solid var(--primary);
+  background: var(--accent);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: var(--paper-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.break-toast-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--primary);
+  border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--border));
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
 }
 .preview-status {
   flex-shrink: 0;
@@ -1229,6 +1464,7 @@
     break-after: page;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+    font-family: var(--font-paper);
   }
   .paper-stack:last-child .paper-page:last-child {
     break-after: auto;
@@ -1243,374 +1479,19 @@
   .frame-box {
     break-inside: avoid;
   }
-  .paper-page {
-    font-family: "Times New Roman", Times, serif;
-  }
   .page-head,
   .page-head *,
   .reading-part-title,
   .reading-text-label,
+  .reading-line-number,
+  .paper-footer,
   .question-number,
   .mc-option span:first-child,
   .matching-letter,
   .completion-table th,
   .truth-table th:not(:first-child),
-  .statement-number {
+  .statement-number,
+  .matching-top-num {
     font-family: Arial, Helvetica, sans-serif !important;
   }
-}
-
-/* 1. Proofreading 表格修正（完整四邊框線 + 羅馬編號欄 + 自動撐開） */
-.proof-table {
-  width: calc(100% - 26px);
-  margin-left: 26px;
-  border-collapse: collapse;
-  border: 1px solid var(--paper-ink);
-}
-.proof-table th,
-.proof-table td {
-  border: 1px solid var(--paper-ink);
-  padding: 6px 8px;
-  vertical-align: middle;
-}
-.proof-table th {
-  text-align: left;
-  font-weight: bold;
-}
-.proof-table th:nth-child(2),
-.proof-table td.row-roman {
-  width: 44px;
-  text-align: center;
-  font-family: "Times New Roman", Times, serif;
-}
-.proof-table th:last-child,
-.proof-table td:last-child {
-  min-width: 130px;
-  width: 150px;
-  text-align: center;
-}
-
-/* 2. Matching 配對表與選項間距修正 */
-.matching-layout {
-  margin-left: 26px;
-  display: grid;
-  gap: 14px;
-}
-.matching-table {
-  width: 100%;
-  border-collapse: collapse;
-  border: 1px solid var(--paper-ink);
-}
-.matching-table th,
-.matching-table td {
-  border: 1px solid var(--paper-ink);
-  padding: 6px 8px;
-  vertical-align: middle;
-}
-.matching-table th {
-  text-align: left;
-  font-weight: bold;
-}
-.matching-table th:nth-child(2),
-.matching-table td.row-roman {
-  width: 44px;
-  text-align: center;
-  font-family: "Times New Roman", Times, serif;
-}
-.matching-table th:last-child,
-.matching-table td:last-child {
-  min-width: 120px;
-  width: 145px;
-  text-align: center;
-}
-.matching-comments {
-  display: grid;
-  gap: 6px;
-  padding-left: 4px;
-}
-.matching-comment {
-  display: flex;
-  gap: 8px;
-  line-height: 1.45;
-}
-.matching-letter {
-  font-weight: bold;
-  min-width: 18px;
-}
-
-/* 3. Table Completion 與 Cloze 填空自動撐大 */
-.completion-table {
-  width: calc(100% - 26px);
-  margin-left: 26px;
-  border-collapse: collapse;
-  border: 1px solid var(--paper-ink);
-}
-.completion-table th,
-.completion-table td {
-  border: 1px solid var(--paper-ink);
-  padding: 6px 8px;
-  vertical-align: middle;
-  text-align: left;
-}
-.completion-table th {
-  font-weight: bold;
-}
-.cloze-answer {
-  display: inline-block;
-  border-bottom: 1px solid var(--paper-ink);
-  min-width: 98px;
-  padding: 0 8px;
-  text-align: center;
-  line-height: 1.4;
-  margin: 0 3px;
-}
-.part-remove[data-confirm] {
-  opacity: 1;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--destructive);
-  padding: 0 4px;
-}
-.part-tabs button[draggable="true"] {
-  cursor: grab;
-}
-.part-tabs button[data-dragging] {
-  opacity: 0.45;
-}
-.part-tabs button[data-drop-target] {
-  box-shadow: inset 2px 0 0 var(--primary);
-}
-
-/* 4. 題型淡淡識別色標籤（Badge） */
-.question-chip[data-type="section"] {
-  background: color-mix(in oklch, var(--primary) 12%, var(--card));
-  color: var(--primary);
-}
-.question-chip[data-type="mc"] {
-  background: oklch(0.95 0.03 240);
-  color: oklch(0.45 0.11 240);
-}
-.question-chip[data-type="tf"] {
-  background: oklch(0.95 0.03 295);
-  color: oklch(0.46 0.11 295);
-}
-.question-chip[data-type="cloze"],
-.question-chip[data-type="table"] {
-  background: oklch(0.95 0.03 160);
-  color: oklch(0.42 0.09 160);
-}
-.question-chip[data-type="proof"],
-.question-chip[data-type="matching"] {
-  background: oklch(0.95 0.035 65);
-  color: oklch(0.48 0.1 65);
-}
-
-/* 5. 畫面頂部置中偏上護眼休息提示 */
-.break-top-banner {
-  position: fixed;
-  top: 88px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 60;
-  width: min(680px, calc(100vw - 32px));
-  padding: 11px 16px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in oklch, var(--primary) 35%, var(--border));
-  border-left: 4px solid var(--primary);
-  background: var(--accent);
-  color: var(--foreground);
-  font-size: 12px;
-  line-height: 1.45;
-  box-shadow: var(--paper-shadow);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-.break-toast-btn {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 5px;
-  background: var(--card);
-  color: var(--primary);
-  border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--border));
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* 6. 句首引導字（無底線）與作答底線排版 */
-.answer-line.sentence-line {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  border-bottom: none;
-}
-.sentence-starter {
-  flex-shrink: 0;
-  color: var(--paper-ink);
-}
-.sentence-fill {
-  flex: 1;
-  min-width: 0;
-  border-bottom: 1px solid var(--paper-ink);
-  padding-bottom: 1px;
-}
-.sentence-ending {
-  flex-shrink: 0;
-  color: var(--paper-ink);
-}
-
-/* 7. Matching 上方選項版面與 Table 首欄標題樣式 */
-.matching-top-choices {
-  padding: 8px 12px;
-  border: 1px solid var(--paper-ink);
-  background: var(--paper);
-}
-.matching-top-items {
-  display: grid;
-  gap: 10px;
-}
-.matching-top-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-.matching-top-num {
-  min-width: 28px;
-  font-family: Arial, Helvetica, sans-serif;
-}
-.matching-top-text {
-  margin-right: 4px;
-}
-.completion-table tbody th {
-  font-weight: bold;
-  background: color-mix(in oklch, var(--paper-ink) 4%, var(--paper));
-}
-
-/* 8. 段落內多空格 MC 樣式（對齊真實試卷：__(i)__ + 垂直 A–D 選項 + 右下 A B C D 圈） */
-.mc-inline-slot {
-  display: inline-block;
-  border-bottom: 1px solid var(--paper-ink);
-  min-width: 56px;
-  padding: 0 12px;
-  text-align: center;
-  line-height: 1.25;
-  margin: 0 3px;
-}
-.mc-inline-rows {
-  margin-left: 26px;
-  margin-top: 14px;
-  display: grid;
-  gap: 14px;
-}
-.mc-inline-row {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 20px;
-}
-.mc-inline-row .statement-number {
-  padding-top: 1px;
-}
-.mc-inline-row .mc-grid {
-  align-content: end;
-  padding-bottom: 2px;
-}
-
-/* 9. Tick-box 多選方格題（Tick THREE boxes only） */
-.tick-grid {
-  margin-left: 26px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 22px;
-}
-.tick-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  line-height: 1.45;
-}
-.exam-tickbox {
-  width: 15px;
-  height: 15px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  border: 1px solid var(--paper-ink);
-  border-radius: 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  line-height: 1;
-}
-.exam-tickbox.correct {
-  border-color: var(--answer);
-  color: var(--answer);
-  background: color-mix(in oklch, var(--answer) 16%, var(--paper));
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--answer) 40%, var(--paper));
-  font-weight: bold;
-}
-
-/* 10. QAB 與 Reading Passages 字體、排版與分頁防踩界統一 */
-.paper-question {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-.question-number,
-.mc-option span:first-child,
-.matching-letter,
-.completion-table th,
-.truth-table th:not(:first-child),
-.statement-number,
-.matching-top-num,
-.reading-part-title,
-.reading-text-label,
-.reading-line-number,
-.paper-footer {
-  font-family: Arial, Helvetica, sans-serif;
-}
-.sentence-starter,
-.sentence-ending,
-.reading-page-body,
-.reading-part-instruction,
-.reading-headline-title,
-.reading-line-text {
-  font-family: var(--font-paper);
-}
-.sentence-starter,
-.sentence-ending {
-  font-size: 15px;
-  line-height: 1.42;
-}
-.reading-line {
-  align-items: baseline;
-  grid-template-columns: 28px 1fr;
-}
-.reading-line-number {
-  font-size: 11px;
-  line-height: 17px;
-  font-variant-numeric: tabular-nums;
-}
-.reading-para-num {
-  font-weight: 700;
-  font-size: 11.5px;
-  margin-right: 2px;
-}
-.reading-subheading .reading-line-text {
-  font-weight: 700;
-  margin-top: 4px;
-}
-.end-part.reading-end-part {
-  text-align: center;
-  font-size: 16px;
-  font-weight: bold;
-  margin-top: 28px;
-  font-family: var(--font-paper);
-}
-.end-part.reading-end-part .end-paper {
-  margin-top: 2px;
-  font-size: 16px;
-  font-weight: bold;
 }
