@@ -474,7 +474,7 @@ export function renamePart(part: PaperPart, label: string, settings: PaperSettin
     footerPrefix: custom.has("footerPrefix")
       ? (part.footerPrefix ?? settings.footerPrefix)
       : code !== oldCode
-        ? `${code}-`
+        ? code
         : relabelPartDefaults(part.footerPrefix ?? settings.footerPrefix, previous, label),
     endLabel: custom.has("endLabel")
       ? (part.endLabel || `END OF PART ${label}`)
@@ -580,7 +580,7 @@ export function defaultSettings(): PaperSettings {
     endLabel: "END OF PART A",
     showEndOfPaper: false,
     startPage: 1,
-    footerPrefix: "2026-MOCK-ENG LANG 1-A-",
+    footerPrefix: "2026-MOCK-ENG LANG 1-A",
     parts: [],
   };
 }
