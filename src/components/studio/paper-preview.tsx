@@ -161,7 +161,7 @@ export function Question({
               <div className="mc-options">
                 {block.options.slice(0, 4).map((option, i) => (
                   <div className="mc-option" key={i}>
-                    <span>{choices[i]}.</span>
+                    <span>{choices[i]}</span>
                     <span>{option}</span>
                   </div>
                 ))}
@@ -277,7 +277,7 @@ export function Question({
                 <div className="matching-comments matching-top-choices">
                   {block.matchingChoices.map((choice, i) => (
                     <div className="matching-comment" key={i}>
-                      <span className="matching-letter">{matchLetters[i]}.</span>
+                      <span className="matching-letter">{matchLetters[i]}</span>
                       <span>{choice}</span>
                     </div>
                   ))}
@@ -346,7 +346,7 @@ export function Question({
               <div className="matching-comments">
                 {block.matchingChoices.map((choice, i) => (
                   <div className="matching-comment" key={i}>
-                    <span className="matching-letter">{matchLetters[i]}.</span>
+                    <span className="matching-letter">{matchLetters[i]}</span>
                     <span>{choice}</span>
                   </div>
                 ))}
