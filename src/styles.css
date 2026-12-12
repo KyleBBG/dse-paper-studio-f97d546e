@@ -642,13 +642,14 @@
   position: relative;
   background: var(--paper);
   color: var(--paper-ink);
-  font-family: var(--font-paper);
+  font-family: "Times New Roman", Times, serif;
   font-size: 15px;
   line-height: 1.4;
   box-shadow: var(--paper-shadow);
 }
+.paper-page,
 .paper-page * {
-  font-family: var(--font-paper);
+  font-family: "Times New Roman", Times, serif;
 }
 .page-head {
   display: grid;
@@ -853,6 +854,8 @@
   line-height: 1.55;
 }
 .mc-option span:first-child {
+  font-family: "Times New Roman", Times, serif;
+  font-weight: normal;
   font-size: 15px;
 }
 .mc-grid {
@@ -1070,7 +1073,9 @@
   line-height: 1.4;
 }
 .matching-letter {
-  font-weight: bold;
+  font-family: "Times New Roman", Times, serif;
+  font-weight: normal;
+  font-size: 15px;
   min-width: 18px;
 }
 .matching-top-choices {
@@ -1150,7 +1155,7 @@
   left: -10000px;
   top: 0;
   width: 614px;
-  font-family: var(--font-paper);
+  font-family: "Times New Roman", Times, serif;
   font-size: 15px;
   line-height: 1.4;
   visibility: hidden;
@@ -1448,8 +1453,14 @@
     zoom: 1;
   }
   .paper-page,
-  .paper-page * {
+  .paper-page *,
+  .mc-option span:first-child,
+  .matching-letter {
     font-family: "Times New Roman", Times, serif !important;
+  }
+  .mc-option span:first-child,
+  .matching-letter {
+    font-weight: normal;
   }
   .paper-page {
     width: 210mm;
