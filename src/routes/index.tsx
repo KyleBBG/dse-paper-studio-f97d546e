@@ -8,6 +8,7 @@ import {
   FileType2,
   History,
   Layers2,
+  MessageSquarePlus,
   Printer,
   RotateCcw,
   ScanEye,
@@ -71,6 +72,8 @@ export const Route = createFileRoute("/")({
 });
 
 const DRAFT_KEY = "dse-paper-draft-v2";
+const FEEDBACK_FORM_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSeKX_bJGWR8MMT8r3x4jZTVuTS-wxy2Oz_N_ZN46yPvwjAOKw/viewform";
 const COVER_TIP_EN =
   "To include a school cover page, export this paper as a PDF first, insert your cover page at the front using Preview or a PDF merge tool, and adjust Start page no. in Paper details to match the page numbering.";
 
@@ -470,6 +473,12 @@ function Index() {
               e.target.value = "";
             }}
           />
+          <Button variant="outline" asChild>
+            <a href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer">
+              <MessageSquarePlus />
+              Feedback / 意見
+            </a>
+          </Button>
           <Button variant="outline" onClick={saveJson}>
             <Download />
             Save JSON
