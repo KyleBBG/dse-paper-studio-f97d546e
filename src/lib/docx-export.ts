@@ -13,6 +13,7 @@ import {
   Table,
   TableCell,
   TableRow,
+  TextDirection,
   TextRun,
   VerticalAlign,
   WidthType,
@@ -40,20 +41,25 @@ import {
 const FONT = "Times New Roman";
 const SIZE = 23; // 11.5pt
 const LINE_NUM_SIZE = 18; // 9pt
+const MARGIN_NOTE_SIZE = 17; // 8.5pt
 const INK = "000000";
 const ANSWER_COLOR = "C82829";
 const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
 const PAGE_MARGIN = 1134; // ~2cm
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
+const MARGIN_COL_WIDTH = 420;
+const FRAME_WIDTH = CONTENT_WIDTH - MARGIN_COL_WIDTH * 2;
 const NUMBER_WIDTH = 480;
 const MARKS_WIDTH = 1650;
-const PROMPT_WIDTH = CONTENT_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
+const PROMPT_WIDTH = FRAME_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
 const ANSWER_LINE_HEIGHT = 480;
+const MARGIN_WARNING_TEXT = "Answers written in the margins will not be marked.";
 
 const NIL: IBorderOptions = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const LINE: IBorderOptions = { style: BorderStyle.SINGLE, size: 6, color: INK };
 const THICK_LINE: IBorderOptions = { style: BorderStyle.SINGLE, size: 12, color: INK };
+const FRAME_BORDER: IBorderOptions = { style: BorderStyle.SINGLE, size: 8, color: INK };
 const GRID: ITableBordersOptions = {
   top: LINE,
   bottom: LINE,
@@ -139,6 +145,7 @@ function cell(
     span?: number;
     margins?: { top: number; bottom: number; left: number; right: number };
     verticalAlign?: TableVerticalAlign;
+    textDirection?: (typeof TextDirection)[keyof typeof TextDirection];
   },
 ) {
   return new TableCell({
@@ -146,6 +153,7 @@ function cell(
     width: { size: opts.width, type: WidthType.DXA },
     ...(opts.borders ? { borders: opts.borders } : {}),
     ...(opts.margins ? { margins: opts.margins } : {}),
+    ...(opts.textDirection !== undefined ? { textDirection: opts.textDirection } : {}),
     verticalAlign: opts.verticalAlign ?? VerticalAlign.CENTER,
     children,
   });
@@ -649,8 +657,8 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
     settings.bookLine,
   ];
   const badgeWidth = 1720;
-  const sideWidth = Math.floor((CONTENT_WIDTH - badgeWidth) / 2);
-  const leftWidth = CONTENT_WIDTH - badgeWidth - sideWidth;
+  const sideWidth = Math.floor((FRAME_WIDTH - badgeWidth) / 2);
+  const leftWidth = FRAME_WIDTH - badgeWidth - sideWidth;
   return nativeTable(
     [
       row([
@@ -695,6 +703,65 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
   );
 }
 
+function framedPartTable(
+  innerChildren: CellContent[],
+  warningText: string,
+): Table {
+  const note = warningText.trim() || MARGIN_WARNING_TEXT;
+  return new Table({
+    width: { size: CONTENT_WIDTH, type: WidthType.DXA },
+    columnWidths: [MARGIN_COL_WIDTH, FRAME_WIDTH, MARGIN_COL_WIDTH],
+    borders: NO_TABLE_BORDERS,
+    rows: [
+      new TableRow({
+        children: [
+          cell(
+            [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 0, line: 200 },
+                children: [run(note, { size: MARGIN_NOTE_SIZE })],
+              }),
+            ],
+            {
+              width: MARGIN_COL_WIDTH,
+              margins: { top: 80, bottom: 80, left: 20, right: 20 },
+              verticalAlign: VerticalAlign.CENTER,
+              textDirection: TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT,
+            },
+          ),
+          cell(innerChildren, {
+            width: FRAME_WIDTH,
+            borders: {
+              top: FRAME_BORDER,
+              bottom: FRAME_BORDER,
+              left: FRAME_BORDER,
+              right: FRAME_BORDER,
+            },
+            margins: { top: 140, bottom: 140, left: 160, right: 160 },
+            verticalAlign: VerticalAlign.TOP,
+          }),
+          cell(
+            [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 0, line: 200 },
+                children: [run(note, { size: MARGIN_NOTE_SIZE })],
+              }),
+            ],
+            {
+              width: MARGIN_COL_WIDTH,
+              margins: { top: 80, bottom: 80, left: 20, right: 20 },
+              verticalAlign: VerticalAlign.CENTER,
+              textDirection: TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT,
+            },
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
 function qabPartChildren(
   part: PaperPart,
   numberOffset: number,
@@ -708,7 +775,7 @@ function qabPartChildren(
   const marksText = settings.autoMarks ? String(marks) : part.marksText || String(marks);
   const instruction = partInstruction(part, numberOffset, textOffset);
 
-  const children: CellContent[] = [
+  const innerChildren: CellContent[] = [
     qabTitleBanner(part, settings),
     para("", { spacing: { before: 0, after: 80, line: 160 } }),
     new Paragraph({
@@ -728,7 +795,7 @@ function qabPartChildren(
   ];
 
   if (isLast && settings.showEndOfPaper) {
-    children.push(
+    innerChildren.push(
       para("END OF PAPER", {
         bold: true,
         align: AlignmentType.CENTER,
@@ -737,7 +804,8 @@ function qabPartChildren(
       }),
     );
   }
-  return children;
+
+  return [framedPartTable(innerChildren, settings.marginWarning)];
 }
 
 function rpPartChildren(
