@@ -48,13 +48,13 @@ const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
 const PAGE_MARGIN = 960;
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
-const SIDE_NOTE_WIDTH = 340;
+const SIDE_NOTE_WIDTH = 320;
 const BOX_WIDTH = CONTENT_WIDTH - SIDE_NOTE_WIDTH * 2;
 const QUESTION_WIDTH = BOX_WIDTH - 240;
 const NUMBER_WIDTH = 454; // 0.8cm
 const MARKS_WIDTH = 1650;
 const PROMPT_WIDTH = QUESTION_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
-const ANSWER_LINE_HEIGHT = 490;
+const ANSWER_LINE_HEIGHT = 480;
 
 const NIL: IBorderOptions = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const LINE: IBorderOptions = { style: BorderStyle.SINGLE, size: 6, color: INK };
@@ -67,8 +67,24 @@ const GRID: ITableBordersOptions = {
   insideHorizontal: LINE,
   insideVertical: LINE,
 };
-const FRAME_BORDERS: ITableBordersOptions = {
+const ITEM_BOX_BORDERS: ITableBordersOptions = {
+  top: NIL,
+  bottom: NIL,
+  left: LINE,
+  right: LINE,
+  insideHorizontal: NIL,
+  insideVertical: NIL,
+};
+const TOP_BOX_BORDERS: ITableBordersOptions = {
   top: LINE,
+  bottom: NIL,
+  left: LINE,
+  right: LINE,
+  insideHorizontal: NIL,
+  insideVertical: NIL,
+};
+const BOTTOM_BOX_BORDERS: ITableBordersOptions = {
+  top: NIL,
   bottom: LINE,
   left: LINE,
   right: LINE,
@@ -668,8 +684,8 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
     settings.bookLine,
   ];
   const badgeWidth = 1720;
-  const sideWidth = Math.floor((BOX_WIDTH - badgeWidth) / 2);
-  const leftWidth = BOX_WIDTH - badgeWidth - sideWidth;
+  const sideWidth = Math.floor((CONTENT_WIDTH - badgeWidth) / 2);
+  const leftWidth = CONTENT_WIDTH - badgeWidth - sideWidth;
   return nativeTable(
     [
       row([
@@ -715,7 +731,10 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
 }
 
 function sideMarginNoteCell(warningText: string, side: "left" | "right"): TableCell {
-  const dir = side === "left" ? TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT : TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT;
+  const dir =
+    side === "left"
+      ? TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT
+      : TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT;
   return cell(
     [
       new Paragraph({
@@ -726,10 +745,45 @@ function sideMarginNoteCell(warningText: string, side: "left" | "right"): TableC
     ],
     {
       width: SIDE_NOTE_WIDTH,
-      margins: { top: 40, bottom: 40, left: 20, right: 20 },
+      margins: { top: 20, bottom: 20, left: 10, right: 10 },
       verticalAlign: VerticalAlign.CENTER,
       textDirection: dir,
     },
+  );
+}
+
+function wrapWithSideNotes(
+  innerContent: CellContent[],
+  warningText: string,
+  boxBorders: ITableBordersOptions,
+  margins: { top: number; bottom: number; left: number; right: number },
+): Table {
+  const box = nativeTable(
+    [
+      row([
+        cell(innerContent, {
+          width: BOX_WIDTH,
+          margins,
+          verticalAlign: VerticalAlign.TOP,
+        }),
+      ]),
+    ],
+    [BOX_WIDTH],
+    boxBorders,
+  );
+  return nativeTable(
+    [
+      row([
+        sideMarginNoteCell(warningText, "left"),
+        cell([box], {
+          width: BOX_WIDTH,
+          margins: { top: 0, bottom: 0, left: 0, right: 0 },
+        }),
+        sideMarginNoteCell(warningText, "right"),
+      ]),
+    ],
+    [SIDE_NOTE_WIDTH, BOX_WIDTH, SIDE_NOTE_WIDTH],
+    NO_TABLE_BORDERS,
   );
 }
 
@@ -747,65 +801,49 @@ function qabPartChildren(
   const instruction = partInstruction(part, numberOffset, textOffset);
   const warningText = settings.marginWarning || "Answers written in the margins will not be marked.";
 
-  const innerFrameRows: TableRow[] = [
-    row([
-      cell(
-        [
-          new Paragraph({
-            spacing: { after: 140, line: 276, lineRule: "auto" },
-            children: [
-              run(instruction),
-              run(`  (${marksText} ${marks === 1 ? "mark" : "marks"})`, { italics: true }),
-            ],
-          }),
-        ],
-        {
-          width: BOX_WIDTH,
-          margins: { top: 140, bottom: 60, left: 140, right: 100 },
-        },
-      ),
-    ]),
-    ...numbered.map(({ block, number }) =>
-      row([
-        cell([questionTable(block, number, numberOffset, teacher)], {
-          width: BOX_WIDTH,
-          margins: { top: 20, bottom: 60, left: 140, right: 100 },
+  const children: CellContent[] = [
+    qabTitleBanner(part, settings),
+    para("", { spacing: { before: 0, after: 60, line: 160 } }),
+    wrapWithSideNotes(
+      [
+        new Paragraph({
+          spacing: { after: 60, line: 276, lineRule: "auto" },
+          children: [
+            run(instruction),
+            run(`  (${marksText} ${marks === 1 ? "mark" : "marks"})`, { italics: true }),
+          ],
         }),
-      ]),
+      ],
+      warningText,
+      TOP_BOX_BORDERS,
+      { top: 140, bottom: 60, left: 140, right: 100 },
     ),
   ];
 
-  const innerBox = nativeTable(innerFrameRows, [BOX_WIDTH], FRAME_BORDERS);
+  numbered.forEach(({ block, number }, idx) => {
+    const isLastItem = idx === numbered.length - 1;
+    children.push(
+      wrapWithSideNotes(
+        [questionTable(block, number, numberOffset, teacher)],
+        warningText,
+        isLastItem ? BOTTOM_BOX_BORDERS : ITEM_BOX_BORDERS,
+        { top: 40, bottom: isLastItem ? 140 : 60, left: 140, right: 100 },
+      ),
+    );
+  });
 
-  const framedWithSideNotes = nativeTable(
-    [
-      row([
-        sideMarginNoteCell(warningText, "left"),
-        cell([innerBox], {
-          width: BOX_WIDTH,
-          margins: { top: 0, bottom: 0, left: 0, right: 0 },
-        }),
-        sideMarginNoteCell(warningText, "right"),
-      ]),
-    ],
-    [SIDE_NOTE_WIDTH, BOX_WIDTH, SIDE_NOTE_WIDTH],
-    NO_TABLE_BORDERS,
-  );
-
-  const children: CellContent[] = [
-    qabTitleBanner(part, settings),
-    para("", { spacing: { before: 0, after: 80, line: 180 } }),
-    framedWithSideNotes,
+  children.push(
     para(warningText, {
-      spacing: { before: 80, after: 140, line: 240 },
+      spacing: { before: 80, after: 120, line: 240 },
     }),
     para(part.endLabel || `END OF PART ${part.label}`, {
       bold: true,
       align: AlignmentType.CENTER,
       size: 26,
-      spacing: { before: 160, after: 80 },
+      spacing: { before: 140, after: 80 },
     }),
-  ];
+  );
+
   if (isLast && settings.showEndOfPaper) {
     children.push(
       para("END OF PAPER", {
