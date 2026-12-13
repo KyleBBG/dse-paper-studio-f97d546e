@@ -447,9 +447,12 @@ function Index() {
           </Button>
         </nav>
         <div className="header-actions">
-          <span className="session-note">
+          <span
+            className="session-note"
+            title="Drafts auto-save in this browser. Use Save Draft (.json) to back up or switch devices."
+          >
             <Check size={13} />
-            {restored ? "Draft restored" : "Current session"}
+            {restored ? "Draft restored" : "Auto-saved in browser"}
           </span>
           {loadError && <span className="load-error">{loadError}</span>}
           {exportLog.length > 0 && (
@@ -479,14 +482,22 @@ function Index() {
               Feedback / 意見
             </a>
           </Button>
-          <Button variant="outline" onClick={saveJson}>
+          <Button
+            variant="outline"
+            onClick={saveJson}
+            title="Download a draft file (.json) so you can resume editing later or on another computer"
+          >
             <Download />
-            Save JSON
+            Save Draft (.json)
           </Button>
-          <Button variant="outline" asChild>
+          <Button
+            variant="outline"
+            asChild
+            title="Restore a previously saved .json draft file to continue editing"
+          >
             <label htmlFor="load-json" className="cursor-pointer">
               <Upload />
-              Load JSON
+              Load Draft (.json)
             </label>
           </Button>
           <AlertDialog>
