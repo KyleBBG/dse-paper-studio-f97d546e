@@ -657,8 +657,8 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
     settings.bookLine,
   ];
   const badgeWidth = 1720;
-  const sideWidth = Math.floor((FRAME_WIDTH - badgeWidth) / 2);
-  const leftWidth = FRAME_WIDTH - badgeWidth - sideWidth;
+  const sideWidth = Math.floor((CONTENT_WIDTH - badgeWidth) / 2);
+  const leftWidth = CONTENT_WIDTH - badgeWidth - sideWidth;
   return nativeTable(
     [
       row([
@@ -703,7 +703,7 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
   );
 }
 
-function framedPartTable(
+function framedQuestionsTable(
   innerChildren: CellContent[],
   warningText: string,
 ): Table {
@@ -774,10 +774,9 @@ function qabPartChildren(
   const marks = part.blocks.reduce((sum, block) => sum + block.marks, 0);
   const marksText = settings.autoMarks ? String(marks) : part.marksText || String(marks);
   const instruction = partInstruction(part, numberOffset, textOffset);
+  const note = settings.marginWarning?.trim() || MARGIN_WARNING_TEXT;
 
-  const innerChildren: CellContent[] = [
-    qabTitleBanner(part, settings),
-    para("", { spacing: { before: 0, after: 80, line: 160 } }),
+  const framedChildren: CellContent[] = [
     new Paragraph({
       spacing: { after: 120, line: 280, lineRule: "auto" },
       children: [
@@ -792,20 +791,29 @@ function qabPartChildren(
       size: 26,
       spacing: { before: 160, after: 80 },
     }),
+    ...(isLast && settings.showEndOfPaper
+      ? [
+          para("END OF PAPER", {
+            bold: true,
+            align: AlignmentType.CENTER,
+            size: 26,
+            spacing: { before: 60, after: 100 },
+          }),
+        ]
+      : []),
   ];
 
-  if (isLast && settings.showEndOfPaper) {
-    innerChildren.push(
-      para("END OF PAPER", {
-        bold: true,
-        align: AlignmentType.CENTER,
-        size: 26,
-        spacing: { before: 60, after: 100 },
-      }),
-    );
-  }
-
-  return [framedPartTable(innerChildren, settings.marginWarning)];
+  return [
+    qabTitleBanner(part, settings),
+    para("", { spacing: { before: 0, after: 80, line: 160 } }),
+    framedQuestionsTable(framedChildren, note),
+    new Paragraph({
+      alignment: AlignmentType.LEFT,
+      spacing: { before: 60, after: 40, line: 220 },
+      indent: { left: MARGIN_COL_WIDTH },
+      children: [run(note, { size: MARGIN_NOTE_SIZE })],
+    }),
+  ];
 }
 
 function rpPartChildren(
