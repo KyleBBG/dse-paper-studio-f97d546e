@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
+import { WordExportGuideModal } from "@/components/studio/WordExportGuideModal";
 import { exportDocx } from "@/lib/docx-export";
 import {
   createBlock,
@@ -68,10 +69,13 @@ export const Route = createFileRoute("/")({
     ],
   }),
 });
+
 const DRAFT_KEY = "dse-paper-draft-v2";
 const COVER_TIP_EN =
   "To include a school cover page, export this paper as a PDF first, insert your cover page at the front using Preview or a PDF merge tool, and adjust Start page no. in Paper details to match the page numbering.";
+
 type Draft = { blocks: Block[]; texts: ReadingText[]; settings: PaperSettings };
+
 function loadDraft(): Draft | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
@@ -85,10 +89,12 @@ function loadDraft(): Draft | null {
     return null;
   }
 }
+
 function savedDraftSettings(base: PaperSettings, saved: PaperSettings | undefined): PaperSettings {
   if (!saved) return base;
   return { ...base, ...saved, part: saved.part ?? base.part };
 }
+
 const PART_KEYS: (keyof PaperSettings)[] = [
   "subtitle",
   "instruction",
@@ -99,6 +105,7 @@ const PART_KEYS: (keyof PaperSettings)[] = [
   "marksText",
   "endLabel",
 ];
+
 function Index() {
   const [parts, setParts] = useState<PaperPart[]>(() => [
     {
@@ -122,11 +129,15 @@ function Index() {
   const [exportLog, setExportLog] = useState<{ time: string; mode: string; part: string }[]>([]);
   const [restored, setRestored] = useState(false);
   const [showBreakTip, setShowBreakTip] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [exportedWordFilename, setExportedWordFilename] = useState<string | undefined>(undefined);
   const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const partRefs = useRef<(HTMLDivElement | null)[]>([]);
+
   const activePart = parts[Math.min(activeIndex, parts.length - 1)] ?? parts[0]!;
   const blocks = activePart.blocks;
   const texts = activePart.texts;
+
   const numberOffsets: number[] = [];
   const textNumberOffsets: number[] = [];
   parts.reduce((acc, p) => {
@@ -137,6 +148,7 @@ function Index() {
     textNumberOffsets.push(acc + 1);
     return acc + partTextCount(p);
   }, 0);
+
   const activeSettings: PaperSettings = {
     ...settings,
     part: (activePart.label || "A") as PaperSettings["part"],
@@ -154,11 +166,14 @@ function Index() {
     marksText: activePart.marksText,
     endLabel: activePart.endLabel,
   };
+
   const updateActivePart = (patch: Partial<PaperPart>) =>
     setParts((ps) =>
       ps.map((p, i) => (i === Math.min(activeIndex, ps.length - 1) ? { ...p, ...patch } : p)),
     );
+
   const setBlocks = (b: Block[]) => updateActivePart({ blocks: b });
+
   const setTexts = (nextTexts: ReadingText[]) => {
     const addedCount = nextTexts.length - texts.length;
     if (addedCount <= 0) {
@@ -181,6 +196,7 @@ function Index() {
     }
     updateActivePart({ texts: nextTexts, blocks: nextBlocks });
   };
+
   const updateSettings = (patch: PaperSettings) => {
     const partPatch: Partial<PaperPart> = {};
     const global: Partial<PaperSettings> = { ...patch };
@@ -191,6 +207,7 @@ function Index() {
     setSettings((s) => ({ ...s, ...global }));
     if (Object.keys(partPatch).length > 0) updateActivePart(partPatch);
   };
+
   const markCustomized = (field: string) =>
     setParts((ps) =>
       ps.map((p, i) =>
@@ -199,9 +216,11 @@ function Index() {
           : p,
       ),
     );
+
   const updatePartLabel = (index: number, newLabel: string) => {
     setParts((ps) => ps.map((p, i) => (i === index ? renamePart(p, newLabel, settings) : p)));
   };
+
   const addPart = () => {
     const used = new Set(parts.map((p) => p.label.trim().toUpperCase()));
     let label = "";
@@ -212,11 +231,13 @@ function Index() {
     setParts((ps) => [...ps, createPart(label || String(ps.length + 1), activeSettings)]);
     setActiveIndex(parts.length);
   };
+
   const removePart = (index: number) => {
     if (parts.length === 1) return;
     setParts((ps) => ps.filter((_, i) => i !== index));
     setActiveIndex((i) => Math.max(0, Math.min(i >= index ? i - 1 : i, parts.length - 2)));
   };
+
   const movePart = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || from >= parts.length || to >= parts.length) return;
     const activeId = activePart.id;
@@ -231,6 +252,7 @@ function Index() {
       ),
     );
   };
+
   const jumpToPart = (index: number) => {
     setActiveIndex(index);
     setTimeout(() => {
@@ -245,6 +267,7 @@ function Index() {
       container.scrollTop = Math.max(0, nextScrollTop);
     }, 0);
   };
+
   const resetPaper = () => {
     const fresh = defaultSettings();
     fresh.showEndOfPaper = false;
@@ -265,6 +288,7 @@ function Index() {
     setActiveIndex(0);
     setRestored(false);
   };
+
   useEffect(() => {
     const draft = loadDraft();
     if (draft) {
@@ -273,6 +297,7 @@ function Index() {
       setRestored(true);
     }
   }, []);
+
   useEffect(() => {
     let elapsedSeconds = 0;
     let hideTimer: number | undefined;
@@ -293,6 +318,7 @@ function Index() {
       window.clearTimeout(hideTimer);
     };
   }, []);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
@@ -306,7 +332,9 @@ function Index() {
     }, 400);
     return () => clearTimeout(timer);
   }, [blocks, texts, settings, parts, activeIndex]);
+
   const totalPages = parts.reduce((sum, _, i) => sum + (pageCounts[i] ?? 1), 0);
+
   const saveJson = () => {
     const blob = new Blob(
       [JSON.stringify({ blocks, texts, settings: { ...settings, parts } }, null, 2)],
@@ -319,6 +347,7 @@ function Index() {
     link.click();
     URL.revokeObjectURL(url);
   };
+
   const loadJson = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -347,13 +376,25 @@ function Index() {
     };
     reader.readAsText(file);
   };
+
   const [exportingDocx, setExportingDocx] = useState(false);
+
   const exportWord = () => {
     setExportingDocx(true);
-    exportDocx({ parts, settings, reading, teacher })
+    exportDocx({
+      parts,
+      settings,
+      reading,
+      teacher,
+      onExported: (filename) => {
+        setExportedWordFilename(filename);
+        setGuideOpen(true);
+      },
+    })
       .catch(() => setLoadError("Could not generate the Word file."))
       .finally(() => setExportingDocx(false));
   };
+
   const printPaper = () => {
     setExportLog((log) =>
       [
@@ -367,6 +408,7 @@ function Index() {
     );
     window.print();
   };
+
   return (
     <main className="studio">
       <header className="app-header">
@@ -617,6 +659,11 @@ function Index() {
           </div>
         </section>
       </div>
+      <WordExportGuideModal
+        open={guideOpen}
+        filename={exportedWordFilename}
+        onClose={() => setGuideOpen(false)}
+      />
     </main>
   );
 }
