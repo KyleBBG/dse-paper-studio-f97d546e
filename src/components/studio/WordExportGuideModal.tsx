@@ -36,14 +36,14 @@ export const WordExportGuideModal: React.FC<WordExportGuideModalProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="word-export-guide-title" className="text-lg font-bold">
                 {isZh
-                  ? "Word 匯出指引（確認後下載 .docx）"
+                  ? "Word 排版指引 — 確認後先會下載"
                   : "Word Formatting Guide — Confirm to Download"}
               </h2>
               <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setLang("en")}
-                  className={`rounded px-2 py-0.5 font-medium transition ${
+                  className={`rounded px-2.5 py-0.5 font-medium transition ${
                     !isZh
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:text-slate-900"
@@ -54,7 +54,7 @@ export const WordExportGuideModal: React.FC<WordExportGuideModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setLang("zh")}
-                  className={`rounded px-2 py-0.5 font-medium transition ${
+                  className={`rounded px-2.5 py-0.5 font-medium transition ${
                     isZh
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:text-slate-900"
@@ -68,21 +68,20 @@ export const WordExportGuideModal: React.FC<WordExportGuideModalProps> = ({
             <p className="mt-1.5 text-sm text-slate-600">
               {isZh ? (
                 <>
-                  準備下載檔案：{" "}
+                  尚未下載檔案。按下方「下載」後才會下載{" "}
                   <span className="font-medium text-slate-800">
                     {filename || "exam-paper.docx"}
                   </span>
-                  。呢份 `.docx` 採用乾淨易改字嘅原生排版，方便你喺 Microsoft Word 自由修改題目同行距。請先閱讀以下步驟，再撳下方「確認下載」：
+                  。此檔案採用乾淨、易改字嘅原生排版，方便喺 Microsoft Word 修改題目而不扯散版面。請先睇以下步驟：
                 </>
               ) : (
                 <>
-                  Ready to download{" "}
+                  No file downloaded yet.{" "}
                   <span className="font-medium text-slate-800">
                     {filename || "exam-paper.docx"}
-                  </span>
-                  . This `.docx` file uses a clean, editable layout so you can edit text in Microsoft
-                  Word without breaking page flow. Review these steps, then click{" "}
-                  <strong>Confirm &amp; Download</strong>:
+                  </span>{" "}
+                  will only download after you click <strong>Download</strong> below. It uses a clean,
+                  editable layout so you can edit text in Microsoft Word without breaking page flow:
                 </>
               )}
             </p>
@@ -93,7 +92,7 @@ export const WordExportGuideModal: React.FC<WordExportGuideModalProps> = ({
             onClick={onClose}
             disabled={downloading}
             className="rounded px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
-            aria-label={isZh ? "關閉視窗" : "Close modal"}
+            aria-label={isZh ? "取消並關閉" : "Cancel and close"}
           >
             ✕
           </button>
@@ -271,8 +270,8 @@ export const WordExportGuideModal: React.FC<WordExportGuideModalProps> = ({
                 ? "正在下載…"
                 : "Downloading…"
               : isZh
-                ? "確認下載 .docx"
-                : "Confirm & Download"}
+                ? "下載 .docx"
+                : "Download .docx"}
           </button>
         </div>
       </div>
