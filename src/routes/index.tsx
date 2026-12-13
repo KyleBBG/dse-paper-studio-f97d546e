@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Editor } from "@/components/studio/editor";
 import { PaperPreview } from "@/components/studio/paper-preview";
 import { WordExportGuideModal } from "@/components/studio/WordExportGuideModal";
-import { exportDocx } from "@/lib/docx-export";
+import { docxFilename, exportDocx } from "@/lib/docx-export";
 import {
   createBlock,
   createPart,
@@ -130,7 +130,6 @@ function Index() {
   const [restored, setRestored] = useState(false);
   const [showBreakTip, setShowBreakTip] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const [exportedWordFilename, setExportedWordFilename] = useState<string | undefined>(undefined);
   const previewScrollRef = useRef<HTMLDivElement | null>(null);
   const partRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -378,21 +377,24 @@ function Index() {
   };
 
   const [exportingDocx, setExportingDocx] = useState(false);
+  const pendingWordFilename = docxFilename({ parts, settings, reading });
 
-  const exportWord = () => {
+  const openWordGuide = () => {
+    setLoadError("");
+    setGuideOpen(true);
+  };
+
+  const confirmAndDownloadWord = async () => {
     setExportingDocx(true);
-    exportDocx({
-      parts,
-      settings,
-      reading,
-      teacher,
-      onExported: (filename) => {
-        setExportedWordFilename(filename);
-        setGuideOpen(true);
-      },
-    })
-      .catch(() => setLoadError("Could not generate the Word file."))
-      .finally(() => setExportingDocx(false));
+    try {
+      await exportDocx({ parts, settings, reading, teacher });
+      setGuideOpen(false);
+    } catch {
+      setLoadError("Could not generate the Word file.");
+      setGuideOpen(false);
+    } finally {
+      setExportingDocx(false);
+    }
   };
 
   const printPaper = () => {
@@ -557,7 +559,7 @@ function Index() {
             <div className="mode-tabs" role="group" aria-label="Preview mode">
               <Button
                 variant="ghost"
-                onClick={exportWord}
+                onClick={openWordGuide}
                 disabled={exportingDocx}
                 title="Export as Word (.docx)"
               >
@@ -661,7 +663,9 @@ function Index() {
       </div>
       <WordExportGuideModal
         open={guideOpen}
-        filename={exportedWordFilename}
+        filename={pendingWordFilename}
+        downloading={exportingDocx}
+        onConfirmDownload={confirmAndDownloadWord}
         onClose={() => setGuideOpen(false)}
       />
     </main>
