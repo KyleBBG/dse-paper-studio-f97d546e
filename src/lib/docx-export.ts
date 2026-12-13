@@ -3,8 +3,10 @@ import {
   BorderStyle,
   Document,
   Footer,
+  FrameAnchorType,
   Header,
   HeightRule,
+  HorizontalPositionAlign,
   LineNumberRestartFormat,
   PageNumber,
   Packer,
@@ -14,8 +16,8 @@ import {
   TableCell,
   TableRow,
   TextRun,
-  TextDirection,
   VerticalAlign,
+  VerticalPositionAlign,
   WidthType,
   type IBorderOptions,
   type ITableBordersOptions,
@@ -41,15 +43,14 @@ import {
 const FONT = "Times New Roman";
 const SIZE = 23; // 11.5pt in half-points
 const LINE_NUM_SIZE = 18; // 9pt in half-points
-const MARGIN_NOTE_SIZE = 16; // 8pt in half-points
+const MARGIN_NOTE_SIZE = 17; // 8.5pt in half-points
 const INK = "000000";
 const ANSWER_COLOR = "C82829";
 const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
-const PAGE_MARGIN = 960;
+const PAGE_MARGIN = 1134;
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
-const SIDE_NOTE_WIDTH = 320;
-const BOX_WIDTH = CONTENT_WIDTH - SIDE_NOTE_WIDTH * 2;
+const BOX_WIDTH = CONTENT_WIDTH;
 const QUESTION_WIDTH = BOX_WIDTH - 240;
 const NUMBER_WIDTH = 454; // 0.8cm
 const MARKS_WIDTH = 1650;
@@ -172,7 +173,6 @@ function cell(
     span?: number;
     margins?: { top: number; bottom: number; left: number; right: number };
     verticalAlign?: TableVerticalAlign;
-    textDirection?: (typeof TextDirection)[keyof typeof TextDirection];
   },
 ) {
   return new TableCell({
@@ -180,7 +180,6 @@ function cell(
     width: { size: opts.width, type: WidthType.DXA },
     ...(opts.borders ? { borders: opts.borders } : {}),
     ...(opts.margins ? { margins: opts.margins } : {}),
-    ...(opts.textDirection !== undefined ? { textDirection: opts.textDirection } : {}),
     verticalAlign: opts.verticalAlign ?? VerticalAlign.CENTER,
     children,
   });
@@ -730,35 +729,12 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
   );
 }
 
-function sideMarginNoteCell(warningText: string, side: "left" | "right"): TableCell {
-  const dir =
-    side === "left"
-      ? TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT
-      : TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT;
-  return cell(
-    [
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0, line: 200, lineRule: "auto" },
-        children: [run(warningText, { size: MARGIN_NOTE_SIZE })],
-      }),
-    ],
-    {
-      width: SIDE_NOTE_WIDTH,
-      margins: { top: 20, bottom: 20, left: 10, right: 10 },
-      verticalAlign: VerticalAlign.CENTER,
-      textDirection: dir,
-    },
-  );
-}
-
-function wrapWithSideNotes(
+function boxedItem(
   innerContent: CellContent[],
-  warningText: string,
   boxBorders: ITableBordersOptions,
   margins: { top: number; bottom: number; left: number; right: number },
 ): Table {
-  const box = nativeTable(
+  return nativeTable(
     [
       row([
         cell(innerContent, {
@@ -770,20 +746,6 @@ function wrapWithSideNotes(
     ],
     [BOX_WIDTH],
     boxBorders,
-  );
-  return nativeTable(
-    [
-      row([
-        sideMarginNoteCell(warningText, "left"),
-        cell([box], {
-          width: BOX_WIDTH,
-          margins: { top: 0, bottom: 0, left: 0, right: 0 },
-        }),
-        sideMarginNoteCell(warningText, "right"),
-      ]),
-    ],
-    [SIDE_NOTE_WIDTH, BOX_WIDTH, SIDE_NOTE_WIDTH],
-    NO_TABLE_BORDERS,
   );
 }
 
@@ -804,229 +766,4 @@ function qabPartChildren(
   const children: CellContent[] = [
     qabTitleBanner(part, settings),
     para("", { spacing: { before: 0, after: 60, line: 160 } }),
-    wrapWithSideNotes(
-      [
-        new Paragraph({
-          spacing: { after: 60, line: 276, lineRule: "auto" },
-          children: [
-            run(instruction),
-            run(`  (${marksText} ${marks === 1 ? "mark" : "marks"})`, { italics: true }),
-          ],
-        }),
-      ],
-      warningText,
-      TOP_BOX_BORDERS,
-      { top: 140, bottom: 60, left: 140, right: 100 },
-    ),
-  ];
-
-  numbered.forEach(({ block, number }, idx) => {
-    const isLastItem = idx === numbered.length - 1;
-    children.push(
-      wrapWithSideNotes(
-        [questionTable(block, number, numberOffset, teacher)],
-        warningText,
-        isLastItem ? BOTTOM_BOX_BORDERS : ITEM_BOX_BORDERS,
-        { top: 40, bottom: isLastItem ? 140 : 60, left: 140, right: 100 },
-      ),
-    );
-  });
-
-  children.push(
-    para(warningText, {
-      spacing: { before: 80, after: 120, line: 240 },
-    }),
-    para(part.endLabel || `END OF PART ${part.label}`, {
-      bold: true,
-      align: AlignmentType.CENTER,
-      size: 26,
-      spacing: { before: 140, after: 80 },
-    }),
-  );
-
-  if (isLast && settings.showEndOfPaper) {
-    children.push(
-      para("END OF PAPER", {
-        bold: true,
-        align: AlignmentType.CENTER,
-        size: 26,
-        spacing: { before: 60, after: 100 },
-      }),
-    );
-  }
-  return children;
-}
-
-function rpPartChildren(
-  part: PaperPart,
-  textStart: number,
-  settings: PaperSettings,
-  isLast: boolean,
-): CellContent[] {
-  const children: CellContent[] = [];
-  let lineCounter = 0;
-
-  part.texts.forEach((text, index) => {
-    children.push(para(`Text ${textStart + index}`, { bold: true, spacing: { after: 60 } }));
-    children.push(
-      para(text.title, { bold: true, size: 28, spacing: { before: 40, after: 160 } }),
-    );
-    text.body
-      .split(/\n\s*\n/)
-      .filter((paragraph) => paragraph.trim())
-      .forEach((paragraph, paragraphIndex) => {
-        lineCounter += 1;
-        const showLineFiveMarker = lineCounter % 5 === 0;
-        children.push(
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            spacing: { after: 140, line: 312, lineRule: "auto" },
-            children: [
-              ...(showLineFiveMarker
-                ? [run(`[Line ${lineCounter}] `, { size: LINE_NUM_SIZE })]
-                : []),
-              run(`[${paragraphIndex + 1}] `, { bold: true }),
-              run(paragraph.trim()),
-            ],
-          }),
-        );
-      });
-  });
-  children.push(
-    para(`END OF READING PASSAGE FOR PART ${part.label}`, {
-      bold: true,
-      align: AlignmentType.CENTER,
-      size: 26,
-      spacing: { before: 240, after: 120 },
-    }),
-  );
-  if (isLast && settings.showEndOfPaper) {
-    children.push(
-      para("END OF READING PASSAGES", {
-        bold: true,
-        align: AlignmentType.CENTER,
-        size: 26,
-        spacing: { before: 80, after: 120 },
-      }),
-    );
-  }
-  return children;
-}
-
-function emptyHeader(): Header {
-  return new Header({ children: [] });
-}
-
-function pageFooter(part: PaperPart, settings: PaperSettings): Footer {
-  const prefix = (part.footerPrefix ?? settings.footerPrefix).replace(/-+$/, "");
-  const colWidth = Math.floor(CONTENT_WIDTH / 3);
-  const widths = [colWidth, colWidth, CONTENT_WIDTH - colWidth * 2];
-  return new Footer({
-    children: [
-      nativeTable(
-        [
-          row([
-            cell([para(prefix, { size: 19, spacing: { after: 0 } })], { width: widths[0]! }),
-            cell(
-              [
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { after: 0 },
-                  children: [
-                    run("Page ", { size: 19 }),
-                    new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 19 }),
-                    run(" of ", { size: 19 }),
-                    new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: 19 }),
-                  ],
-                }),
-              ],
-              { width: widths[1]! },
-            ),
-            cell([para("", { size: 19, spacing: { after: 0 } })], { width: widths[2]! }),
-          ]),
-        ],
-        widths,
-      ),
-    ],
-  });
-}
-
-export interface DocxExportOptions {
-  parts: PaperPart[];
-  settings: PaperSettings;
-  reading: boolean;
-  teacher: boolean;
-}
-
-export function docxFilename({
-  parts,
-  settings,
-  reading,
-}: Pick<DocxExportOptions, "parts" | "settings" | "reading">): string {
-  const source = parts[0]?.code || settings.code || settings.footerPrefix || "exam-paper";
-  const base = source.replace(/-+$/, "").replace(/[\\/:*?"<>|]/g, "-") || "exam-paper";
-  return `${base}_${reading ? "RP" : "QAB"}.docx`;
-}
-
-export function createPaperDocument(options: DocxExportOptions): Document {
-  const { parts, settings, reading, teacher } = options;
-  const questionOffsets: number[] = [];
-  const textOffsets: number[] = [];
-  parts.reduce((count, part) => {
-    questionOffsets.push(count);
-    return count + part.blocks.filter((block) => block.type !== "section").length;
-  }, 0);
-  parts.reduce((count, part) => {
-    textOffsets.push(count + 1);
-    return count + partTextCount(part);
-  }, 0);
-
-  return new Document({
-    styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: parts.map((part, index) => ({
-      properties: {
-        type: SectionType.NEXT_PAGE,
-        page: {
-          size: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
-          margin: {
-            top: PAGE_MARGIN,
-            bottom: PAGE_MARGIN,
-            left: PAGE_MARGIN,
-            right: PAGE_MARGIN,
-          },
-        },
-        ...(reading
-          ? { lineNumbers: { countBy: 5, restart: LineNumberRestartFormat.NEW_PAGE } }
-          : {}),
-      },
-      headers: {
-        default: emptyHeader(),
-      },
-      footers: {
-        default: pageFooter(part, settings),
-      },
-      children: reading
-        ? rpPartChildren(part, textOffsets[index] ?? 1, settings, index === parts.length - 1)
-        : qabPartChildren(
-            part,
-            questionOffsets[index] ?? 0,
-            textOffsets[index] ?? 1,
-            teacher,
-            settings,
-            index === parts.length - 1,
-          ),
-    })),
-  });
-}
-
-export async function exportDocx(options: DocxExportOptions): Promise<void> {
-  const blob = await Packer.toBlob(createPaperDocument(options));
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = docxFilename(options);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
+    boxedItem(
