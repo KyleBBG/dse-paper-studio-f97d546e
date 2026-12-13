@@ -624,11 +624,16 @@ function questionTable(
           width: NUMBER_WIDTH,
           verticalAlign: VerticalAlign.TOP,
         }),
-        cell(isSection ? [para(block.text, { bold: true, spacing: { after: 140 } })] : questionContent(block, teacher), {
-          width: PROMPT_WIDTH,
-          margins: { top: 60, bottom: 160, left: 60, right: 80 },
-          verticalAlign: VerticalAlign.TOP,
-        }),
+        cell(
+          isSection
+            ? [para(block.text, { bold: true, spacing: { after: 140 } })]
+            : questionContent(block, teacher),
+          {
+            width: PROMPT_WIDTH,
+            margins: { top: 60, bottom: 160, left: 60, right: 80 },
+            verticalAlign: VerticalAlign.TOP,
+          },
+        ),
         cell(
           [
             para(
@@ -647,6 +652,58 @@ function questionTable(
       ]),
     ],
     [NUMBER_WIDTH, PROMPT_WIDTH, MARKS_WIDTH],
+  );
+}
+
+function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
+  const info = [
+    settings.title,
+    settings.language,
+    part.paperLine ?? settings.paperLine,
+    settings.bookLine,
+  ];
+  const badgeWidth = 1750;
+  const leftWidth = BOX_WIDTH - badgeWidth;
+  return nativeTable(
+    [
+      row([
+        cell(
+          [
+            para(info[0]!, { bold: true, size: 25, spacing: { after: 40, line: 270 } }),
+            ...info
+              .slice(1)
+              .map((line) => para(line, { bold: true, spacing: { after: 40, line: 270 } })),
+          ],
+          { width: leftWidth, verticalAlign: VerticalAlign.TOP },
+        ),
+        new TableCell({
+          width: { size: badgeWidth, type: WidthType.DXA },
+          borders: {
+            top: THICK_LINE,
+            bottom: THICK_LINE,
+            left: THICK_LINE,
+            right: THICK_LINE,
+          },
+          margins: { top: 80, bottom: 80, left: 80, right: 80 },
+          verticalAlign: VerticalAlign.CENTER,
+          children: [
+            para(part.label, {
+              bold: true,
+              align: AlignmentType.CENTER,
+              size: 56,
+              spacing: { after: 40, line: 240 },
+            }),
+            para(part.subtitle, {
+              bold: true,
+              align: AlignmentType.CENTER,
+              size: 16,
+              spacing: { after: 0, line: 200 },
+            }),
+          ],
+        }),
+      ]),
+    ],
+    [leftWidth, badgeWidth],
   );
 }
 
@@ -690,6 +747,8 @@ function qabPartChildren(
     OUTER_BOX,
   );
   const children: CellContent[] = [
+    qabTitleBanner(part, settings),
+    para("", { spacing: { before: 40, after: 120, line: 200 } }),
     outerBox,
     para(settings.marginWarning, {
       spacing: { before: 120, after: 200, line: 260 },
@@ -770,69 +829,8 @@ function rpPartChildren(
   return children;
 }
 
-function firstPageHeader(part: PaperPart, settings: PaperSettings, reading: boolean): Header {
-  const info = [
-    settings.title,
-    settings.language,
-    part.paperLine ?? settings.paperLine,
-    settings.bookLine,
-  ];
-  const badgeWidth = 1750;
-  const leftWidth = CONTENT_WIDTH - badgeWidth;
-  return new Header({
-    children: [
-      nativeTable(
-        [
-          row([
-            cell(
-              [
-                para(info[0]!, { bold: true, size: 25, spacing: { after: 40, line: 270 } }),
-                ...info.slice(1).map((line) => para(line, { bold: true, spacing: { after: 40, line: 270 } })),
-              ],
-              { width: leftWidth, verticalAlign: VerticalAlign.TOP },
-            ),
-            reading
-              ? cell([para("")], { width: badgeWidth })
-              : new TableCell({
-                  width: { size: badgeWidth, type: WidthType.DXA },
-                  borders: {
-                    top: THICK_LINE,
-                    bottom: THICK_LINE,
-                    left: THICK_LINE,
-                    right: THICK_LINE,
-                  },
-                  margins: { top: 80, bottom: 80, left: 80, right: 80 },
-                  verticalAlign: VerticalAlign.CENTER,
-                  children: [
-                    para(part.label, {
-                      bold: true,
-                      align: AlignmentType.CENTER,
-                      size: 56,
-                      spacing: { after: 40, line: 240 },
-                    }),
-                    para(part.subtitle, {
-                      bold: true,
-                      align: AlignmentType.CENTER,
-                      size: 16,
-                      spacing: { after: 0, line: 200 },
-                    }),
-                  ],
-                }),
-          ]),
-        ],
-        [leftWidth, badgeWidth],
-      ),
-    ],
-  });
-}
-
-function runningPageHeader(part: PaperPart, settings: PaperSettings, reading: boolean): Header {
-  const titleLine = `${settings.title} — ${settings.language} (${part.paperLine ?? settings.paperLine}${
-    reading ? " · Reading Passages" : ""
-  })`;
-  return new Header({
-    children: [para(titleLine, { align: AlignmentType.LEFT, size: 19, spacing: { after: 0 } })],
-  });
+function emptyHeader(): Header {
+  return new Header({ children: [] });
 }
 
 function pageFooter(part: PaperPart, settings: PaperSettings): Footer {
@@ -904,7 +902,6 @@ export function createPaperDocument(options: DocxExportOptions): Document {
     sections: parts.map((part, index) => ({
       properties: {
         type: SectionType.NEXT_PAGE,
-        titlePage: true,
         page: {
           size: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
           margin: {
@@ -919,11 +916,9 @@ export function createPaperDocument(options: DocxExportOptions): Document {
           : {}),
       },
       headers: {
-        first: firstPageHeader(part, settings, reading),
-        default: runningPageHeader(part, settings, reading),
+        default: emptyHeader(),
       },
       footers: {
-        first: pageFooter(part, settings),
         default: pageFooter(part, settings),
       },
       children: reading
