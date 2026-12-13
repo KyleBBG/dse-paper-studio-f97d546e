@@ -14,6 +14,7 @@ import {
   TableCell,
   TableRow,
   TextRun,
+  TextDirection,
   VerticalAlign,
   WidthType,
   type IBorderOptions,
@@ -40,14 +41,16 @@ import {
 const FONT = "Times New Roman";
 const SIZE = 23; // 11.5pt in half-points
 const LINE_NUM_SIZE = 18; // 9pt in half-points
+const MARGIN_NOTE_SIZE = 16; // 8pt in half-points
 const INK = "000000";
 const ANSWER_COLOR = "C82829";
 const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
-const PAGE_MARGIN = 1134;
+const PAGE_MARGIN = 960;
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
-const BOX_WIDTH = CONTENT_WIDTH - 360;
-const QUESTION_WIDTH = BOX_WIDTH - 280;
+const SIDE_NOTE_WIDTH = 340;
+const BOX_WIDTH = CONTENT_WIDTH - SIDE_NOTE_WIDTH * 2;
+const QUESTION_WIDTH = BOX_WIDTH - 240;
 const NUMBER_WIDTH = 454; // 0.8cm
 const MARKS_WIDTH = 1650;
 const PROMPT_WIDTH = QUESTION_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
@@ -153,6 +156,7 @@ function cell(
     span?: number;
     margins?: { top: number; bottom: number; left: number; right: number };
     verticalAlign?: TableVerticalAlign;
+    textDirection?: (typeof TextDirection)[keyof typeof TextDirection];
   },
 ) {
   return new TableCell({
@@ -160,6 +164,7 @@ function cell(
     width: { size: opts.width, type: WidthType.DXA },
     ...(opts.borders ? { borders: opts.borders } : {}),
     ...(opts.margins ? { margins: opts.margins } : {}),
+    ...(opts.textDirection !== undefined ? { textDirection: opts.textDirection } : {}),
     verticalAlign: opts.verticalAlign ?? VerticalAlign.CENTER,
     children,
   });
@@ -709,6 +714,25 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
   );
 }
 
+function sideMarginNoteCell(warningText: string, side: "left" | "right"): TableCell {
+  const dir = side === "left" ? TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT : TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT;
+  return cell(
+    [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0, line: 200, lineRule: "auto" },
+        children: [run(warningText, { size: MARGIN_NOTE_SIZE })],
+      }),
+    ],
+    {
+      width: SIDE_NOTE_WIDTH,
+      margins: { top: 40, bottom: 40, left: 20, right: 20 },
+      verticalAlign: VerticalAlign.CENTER,
+      textDirection: dir,
+    },
+  );
+}
+
 function qabPartChildren(
   part: PaperPart,
   numberOffset: number,
@@ -721,8 +745,9 @@ function qabPartChildren(
   const marks = part.blocks.reduce((sum, block) => sum + block.marks, 0);
   const marksText = settings.autoMarks ? String(marks) : part.marksText || String(marks);
   const instruction = partInstruction(part, numberOffset, textOffset);
+  const warningText = settings.marginWarning || "Answers written in the margins will not be marked.";
 
-  const frameRows: TableRow[] = [
+  const innerFrameRows: TableRow[] = [
     row([
       cell(
         [
@@ -736,7 +761,7 @@ function qabPartChildren(
         ],
         {
           width: BOX_WIDTH,
-          margins: { top: 140, bottom: 60, left: 160, right: 120 },
+          margins: { top: 140, bottom: 60, left: 140, right: 100 },
         },
       ),
     ]),
@@ -744,19 +769,34 @@ function qabPartChildren(
       row([
         cell([questionTable(block, number, numberOffset, teacher)], {
           width: BOX_WIDTH,
-          margins: { top: 20, bottom: 60, left: 160, right: 120 },
+          margins: { top: 20, bottom: 60, left: 140, right: 100 },
         }),
       ]),
     ),
   ];
 
-  const framedQuestions = nativeTable(frameRows, [BOX_WIDTH], FRAME_BORDERS);
+  const innerBox = nativeTable(innerFrameRows, [BOX_WIDTH], FRAME_BORDERS);
+
+  const framedWithSideNotes = nativeTable(
+    [
+      row([
+        sideMarginNoteCell(warningText, "left"),
+        cell([innerBox], {
+          width: BOX_WIDTH,
+          margins: { top: 0, bottom: 0, left: 0, right: 0 },
+        }),
+        sideMarginNoteCell(warningText, "right"),
+      ]),
+    ],
+    [SIDE_NOTE_WIDTH, BOX_WIDTH, SIDE_NOTE_WIDTH],
+    NO_TABLE_BORDERS,
+  );
 
   const children: CellContent[] = [
     qabTitleBanner(part, settings),
     para("", { spacing: { before: 0, after: 80, line: 180 } }),
-    framedQuestions,
-    para(settings.marginWarning, {
+    framedWithSideNotes,
+    para(warningText, {
       spacing: { before: 80, after: 140, line: 240 },
     }),
     para(part.endLabel || `END OF PART ${part.label}`, {
@@ -835,27 +875,8 @@ function rpPartChildren(
   return children;
 }
 
-function pageHeader(settings: PaperSettings): Header {
-  const warningText = settings.marginWarning || "Answers written in the margins will not be marked.";
-  const halfWidth = Math.floor(CONTENT_WIDTH / 2);
-  return new Header({
-    children: [
-      nativeTable(
-        [
-          row([
-            cell([para(warningText, { size: 17, spacing: { after: 0 } })], {
-              width: halfWidth,
-            }),
-            cell(
-              [para(warningText, { size: 17, align: AlignmentType.RIGHT, spacing: { after: 0 } })],
-              { width: CONTENT_WIDTH - halfWidth },
-            ),
-          ]),
-        ],
-        [halfWidth, CONTENT_WIDTH - halfWidth],
-      ),
-    ],
-  });
+function emptyHeader(): Header {
+  return new Header({ children: [] });
 }
 
 function pageFooter(part: PaperPart, settings: PaperSettings): Footer {
@@ -941,7 +962,7 @@ export function createPaperDocument(options: DocxExportOptions): Document {
           : {}),
       },
       headers: {
-        default: pageHeader(settings),
+        default: emptyHeader(),
       },
       footers: {
         default: pageFooter(part, settings),
