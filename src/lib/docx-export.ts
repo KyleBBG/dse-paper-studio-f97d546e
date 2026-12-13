@@ -16,7 +16,6 @@ import {
   TextRun,
   VerticalAlign,
   WidthType,
-  XmlComponent,
   type IBorderOptions,
   type ITableBordersOptions,
   type ITableCellBorders,
@@ -47,12 +46,12 @@ const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
 const PAGE_MARGIN = 1134;
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
-const BOX_WIDTH = CONTENT_WIDTH - 240;
+const BOX_WIDTH = CONTENT_WIDTH - 360;
 const QUESTION_WIDTH = BOX_WIDTH - 280;
 const NUMBER_WIDTH = 454; // 0.8cm
 const MARKS_WIDTH = 1650;
 const PROMPT_WIDTH = QUESTION_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
-const ANSWER_LINE_HEIGHT = 470;
+const ANSWER_LINE_HEIGHT = 490;
 
 const NIL: IBorderOptions = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const LINE: IBorderOptions = { style: BorderStyle.SINGLE, size: 6, color: INK };
@@ -90,40 +89,6 @@ const BOTTOM_CELL_BORDER: ITableCellBorders = {
 
 type Alignment = (typeof AlignmentType)[keyof typeof AlignmentType];
 type CellContent = Paragraph | Table;
-
-class RawDrawingElement extends XmlComponent {
-  constructor(xml: string) {
-    super("w:drawing");
-    this.root.push(xml);
-  }
-}
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function verticalMarginDrawingParagraph(warningText: string, side: "left" | "right"): Paragraph {
-  const safeText = escapeXml(warningText);
-  // 1 pt = 12700 EMU; rot is in 60,000ths of a degree (-90 deg = -5400000, +90 deg = 5400000)
-  const rot = side === "left" ? -5400000 : 5400000;
-  const posX = side === "left" ? 260000 : 9820000;
-  const posY = 4200000;
-  const boxW = 260000;
-  const boxH = 6200000;
-  const docPrId = side === "left" ? 9101 : 9102;
-  const docPrName = side === "left" ? "LeftMarginNote" : "RightMarginNote";
-
-  const anchorXml = `<wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${posX}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>${posY}</wp:posOffset></wp:positionV><wp:extent cx="${boxW}" cy="${boxH}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${docPrId}" name="${docPrName}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="0"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/wordprocessingLayout/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${boxW}" cy="${boxH}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="000000"/></w:rPr><w:t>${safeText}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr rot="${rot}" vert="horz" wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr" anchorCtr="1"><a:noAutofit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor>`;
-
-  return new Paragraph({
-    spacing: { before: 0, after: 0, line: 200, lineRule: "auto" },
-    children: [new RawDrawingElement(anchorXml)],
-  });
-}
 
 function run(
   text: string,
@@ -872,10 +837,23 @@ function rpPartChildren(
 
 function pageHeader(settings: PaperSettings): Header {
   const warningText = settings.marginWarning || "Answers written in the margins will not be marked.";
+  const halfWidth = Math.floor(CONTENT_WIDTH / 2);
   return new Header({
     children: [
-      verticalMarginDrawingParagraph(warningText, "left"),
-      verticalMarginDrawingParagraph(warningText, "right"),
+      nativeTable(
+        [
+          row([
+            cell([para(warningText, { size: 17, spacing: { after: 0 } })], {
+              width: halfWidth,
+            }),
+            cell(
+              [para(warningText, { size: 17, align: AlignmentType.RIGHT, spacing: { after: 0 } })],
+              { width: CONTENT_WIDTH - halfWidth },
+            ),
+          ]),
+        ],
+        [halfWidth, CONTENT_WIDTH - halfWidth],
+      ),
     ],
   });
 }
