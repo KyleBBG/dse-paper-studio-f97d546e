@@ -46,15 +46,15 @@ const INK = "000000";
 const ANSWER_COLOR = "C82829";
 const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
-const PAGE_MARGIN = 960;
+const PAGE_MARGIN = 900;
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
 const SIDE_NOTE_WIDTH = 340;
 const BOX_WIDTH = CONTENT_WIDTH - SIDE_NOTE_WIDTH * 2;
-const QUESTION_WIDTH = BOX_WIDTH - 240;
+const QUESTION_WIDTH = BOX_WIDTH - 220;
 const NUMBER_WIDTH = 454; // 0.8cm
 const MARKS_WIDTH = 1650;
 const PROMPT_WIDTH = QUESTION_WIDTH - NUMBER_WIDTH - MARKS_WIDTH;
-const ANSWER_LINE_HEIGHT = 480;
+const ANSWER_LINE_HEIGHT = 450;
 
 const NIL: IBorderOptions = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const LINE: IBorderOptions = { style: BorderStyle.SINGLE, size: 6, color: INK };
@@ -66,30 +66,6 @@ const GRID: ITableBordersOptions = {
   right: LINE,
   insideHorizontal: LINE,
   insideVertical: LINE,
-};
-const ITEM_BOX_BORDERS: ITableBordersOptions = {
-  top: NIL,
-  bottom: NIL,
-  left: LINE,
-  right: LINE,
-  insideHorizontal: NIL,
-  insideVertical: NIL,
-};
-const TOP_BOX_BORDERS: ITableBordersOptions = {
-  top: LINE,
-  bottom: NIL,
-  left: LINE,
-  right: LINE,
-  insideHorizontal: NIL,
-  insideVertical: NIL,
-};
-const BOTTOM_BOX_BORDERS: ITableBordersOptions = {
-  top: NIL,
-  bottom: LINE,
-  left: LINE,
-  right: LINE,
-  insideHorizontal: NIL,
-  insideVertical: NIL,
 };
 const NO_TABLE_BORDERS: ITableBordersOptions = {
   top: NIL,
@@ -148,11 +124,11 @@ function para(
           spacing: {
             ...(opts.spacing.before !== undefined ? { before: opts.spacing.before } : {}),
             ...(opts.spacing.after !== undefined ? { after: opts.spacing.after } : {}),
-            line: opts.spacing.line ?? 276,
+            line: opts.spacing.line ?? 264,
             lineRule: "auto",
           },
         }
-      : { spacing: { line: 276, lineRule: "auto" } }),
+      : { spacing: { line: 264, lineRule: "auto" } }),
     children: [
       run(text, {
         ...(opts.bold !== undefined ? { bold: opts.bold } : {}),
@@ -269,7 +245,7 @@ function multipleChoiceContent(block: Block, teacher: boolean, body: string): Ce
       const checked = Boolean(teacher && option.checked);
       return new Paragraph({
         indent: { left: 454 },
-        spacing: { after: 40, line: 276, lineRule: "auto" },
+        spacing: { after: 30, line: 264, lineRule: "auto" },
         children: [
           run(checked ? "☑ " : "☐ ", {
             bold: checked,
@@ -286,7 +262,7 @@ function multipleChoiceContent(block: Block, teacher: boolean, body: string): Ce
     const source = body || block.text;
     content.push(
       new Paragraph({
-        spacing: { after: 70, line: 290, lineRule: "auto" },
+        spacing: { after: 50, line: 276, lineRule: "auto" },
         children: summaryBlankRuns(source),
       }),
     );
@@ -297,7 +273,7 @@ function multipleChoiceContent(block: Block, teacher: boolean, body: string): Ce
       content.push(
         new Paragraph({
           indent: { left: 454 },
-          spacing: { after: 60, line: 276, lineRule: "auto" },
+          spacing: { after: 40, line: 264, lineRule: "auto" },
           children: [
             run(`(${roman(index + 1)})  `),
             ...choices.flatMap((letter, choiceIndex) => {
@@ -322,14 +298,14 @@ function multipleChoiceContent(block: Block, teacher: boolean, body: string): Ce
   const optionRows = block.options.slice(0, 4).map((option, index) => {
     const letter = choices[index] ?? "";
     return new Paragraph({
-      spacing: { after: 40, line: 276, lineRule: "auto" },
+      spacing: { after: 30, line: 264, lineRule: "auto" },
       children: [run(letter, { bold: false }), run(`   ${option}`)],
     });
   });
 
   const gridHeader = row(
     choices.map((letter) =>
-      cell([para(letter, { align: AlignmentType.CENTER, bold: false, spacing: { after: 20 } })], {
+      cell([para(letter, { align: AlignmentType.CENTER, bold: false, spacing: { after: 15 } })], {
         width: circleColWidth,
       }),
     ),
@@ -378,7 +354,7 @@ function truthTable(block: Block, teacher: boolean): Table {
         children: [
           cell([para("")], { width: widths[0]! }),
           ...truths.map((truth, index) =>
-            cell([para(truth, { align: AlignmentType.CENTER, bold: true, spacing: { after: 20 } })], {
+            cell([para(truth, { align: AlignmentType.CENTER, bold: true, spacing: { after: 15 } })], {
               width: widths[index + 1]!,
             }),
           ),
@@ -386,7 +362,7 @@ function truthTable(block: Block, teacher: boolean): Table {
       }),
       ...block.statements.map((statement, index) =>
         row([
-          cell([para(`(${roman(index + 1)}) ${statement.text}`, { spacing: { after: 40 } })], {
+          cell([para(`(${roman(index + 1)}) ${statement.text}`, { spacing: { after: 25 } })], {
             width: widths[0]!,
           }),
           ...truths.map((truth, truthIndex) => {
@@ -397,7 +373,7 @@ function truthTable(block: Block, teacher: boolean): Table {
                   align: AlignmentType.CENTER,
                   bold: isCorrect,
                   color: isCorrect ? ANSWER_COLOR : INK,
-                  spacing: { after: 20 },
+                  spacing: { after: 15 },
                 }),
               ],
               { width: widths[truthIndex + 1]! },
@@ -429,7 +405,7 @@ function proofTable(block: Block, teacher: boolean): Table {
             [
               para(head, {
                 bold: true,
-                spacing: { after: 40 },
+                spacing: { after: 25 },
                 ...(index === 1 ? { align: AlignmentType.CENTER } : {}),
               }),
             ],
@@ -448,8 +424,8 @@ function proofTable(block: Block, teacher: boolean): Table {
             : proofRow.answer
           : "";
         return row([
-          cell([para(proofRow.summary, { spacing: { after: 40 } })], { width: widths[0]! }),
-          cell([para(number, { align: AlignmentType.CENTER, spacing: { after: 40 } })], {
+          cell([para(proofRow.summary, { spacing: { after: 25 } })], { width: widths[0]! }),
+          cell([para(number, { align: AlignmentType.CENTER, spacing: { after: 25 } })], {
             width: widths[1]!,
           }),
           cell(
@@ -457,7 +433,7 @@ function proofTable(block: Block, teacher: boolean): Table {
               para(answer, {
                 bold: Boolean(answer),
                 color: answer ? ANSWER_COLOR : INK,
-                spacing: { after: 40 },
+                spacing: { after: 25 },
               }),
             ],
             { width: widths[2]! },
@@ -484,7 +460,7 @@ function matchingContent(block: Block, teacher: boolean): CellContent[] {
             [
               para(head, {
                 bold: true,
-                spacing: { after: 40 },
+                spacing: { after: 25 },
                 ...(index === 1 ? { align: AlignmentType.CENTER } : {}),
               }),
             ],
@@ -503,8 +479,8 @@ function matchingContent(block: Block, teacher: boolean): CellContent[] {
             : pair.answer
           : "";
         return row([
-          cell([para(pair.item, { spacing: { after: 40 } })], { width: widths[0]! }),
-          cell([para(number, { align: AlignmentType.CENTER, spacing: { after: 40 } })], {
+          cell([para(pair.item, { spacing: { after: 25 } })], { width: widths[0]! }),
+          cell([para(number, { align: AlignmentType.CENTER, spacing: { after: 25 } })], {
             width: widths[1]!,
           }),
           cell(
@@ -512,7 +488,7 @@ function matchingContent(block: Block, teacher: boolean): CellContent[] {
               para(answer, {
                 bold: Boolean(answer),
                 color: answer ? ANSWER_COLOR : INK,
-                spacing: { after: 40 },
+                spacing: { after: 25 },
               }),
             ],
             { width: widths[2]! },
@@ -527,7 +503,7 @@ function matchingContent(block: Block, teacher: boolean): CellContent[] {
     (choice, index) =>
       new Paragraph({
         indent: { left: 340 },
-        spacing: { before: index === 0 ? 80 : 0, after: 40, line: 276, lineRule: "auto" },
+        spacing: { before: index === 0 ? 50 : 0, after: 25, line: 264, lineRule: "auto" },
         children: [run(`${matchLetters[index] ?? ""}`, { bold: false }), run(`   ${choice}`)],
       }),
   );
@@ -555,7 +531,7 @@ function completionTable(block: Block, teacher: boolean): Table {
               tableHeader: true,
               cantSplit: true,
               children: block.tableHead.map((head, index) =>
-                cell([para(head, { bold: true, spacing: { after: 40 } })], {
+                cell([para(head, { bold: true, spacing: { after: 25 } })], {
                   width: widths[index]!,
                 }),
               ),
@@ -572,7 +548,7 @@ function completionTable(block: Block, teacher: boolean): Table {
             return cell(
               [
                 new Paragraph({
-                  spacing: { after: 40, line: 276, lineRule: "auto" },
+                  spacing: { after: 25, line: 264, lineRule: "auto" },
                   children,
                 }),
               ],
@@ -606,11 +582,11 @@ function questionContent(block: Block, teacher: boolean): CellContent[] {
           : block.type === "mc"
             ? "Complete the summary below."
             : prompt,
-        { spacing: { after: 70 } },
+        { spacing: { after: 50 } },
       ),
     );
   } else {
-    content.push(para(prompt, { spacing: { after: 70 } }));
+    content.push(para(prompt, { spacing: { after: 50 } }));
   }
 
   if (block.type === "short") content.push(shortAnswerTable(block, teacher));
@@ -619,7 +595,7 @@ function questionContent(block: Block, teacher: boolean): CellContent[] {
   if (block.type === "cloze" && body) {
     content.push(
       new Paragraph({
-        spacing: { after: 90, line: 300, lineRule: "auto" },
+        spacing: { after: 60, line: 280, lineRule: "auto" },
         children: blankRuns(body, teacher),
       }),
     );
@@ -641,17 +617,17 @@ function questionTable(
   return nativeTable(
     [
       row([
-        cell([para(label, { bold: true, spacing: { after: 90 } })], {
+        cell([para(label, { bold: true, spacing: { after: 50 } })], {
           width: NUMBER_WIDTH,
           verticalAlign: VerticalAlign.TOP,
         }),
         cell(
           isSection
-            ? [para(block.text, { bold: true, spacing: { after: 90 } })]
+            ? [para(block.text, { bold: true, spacing: { after: 50 } })]
             : questionContent(block, teacher),
           {
             width: PROMPT_WIDTH,
-            margins: { top: 30, bottom: 110, left: 60, right: 60 },
+            margins: { top: 15, bottom: 60, left: 50, right: 50 },
             verticalAlign: VerticalAlign.TOP,
           },
         ),
@@ -664,7 +640,7 @@ function questionTable(
               {
                 italics: true,
                 align: AlignmentType.RIGHT,
-                spacing: { after: 90 },
+                spacing: { after: 50 },
               },
             ),
           ],
@@ -683,7 +659,7 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
     part.paperLine ?? settings.paperLine,
     settings.bookLine,
   ];
-  const badgeWidth = 1720;
+  const badgeWidth = 1580;
   const sideWidth = Math.floor((CONTENT_WIDTH - badgeWidth) / 2);
   const leftWidth = CONTENT_WIDTH - badgeWidth - sideWidth;
   return nativeTable(
@@ -691,10 +667,10 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
       row([
         cell(
           [
-            para(info[0]!, { bold: true, size: 25, spacing: { after: 20, line: 250 } }),
+            para(info[0]!, { bold: true, size: 23, spacing: { after: 5, line: 215 } }),
             ...info
               .slice(1)
-              .map((line) => para(line, { bold: true, spacing: { after: 20, line: 250 } })),
+              .map((line) => para(line, { bold: true, size: 21, spacing: { after: 5, line: 215 } })),
           ],
           { width: leftWidth, verticalAlign: VerticalAlign.TOP },
         ),
@@ -706,20 +682,20 @@ function qabTitleBanner(part: PaperPart, settings: PaperSettings): Table {
             left: THICK_LINE,
             right: THICK_LINE,
           },
-          margins: { top: 60, bottom: 60, left: 60, right: 60 },
+          margins: { top: 30, bottom: 30, left: 30, right: 30 },
           verticalAlign: VerticalAlign.CENTER,
           children: [
             para(part.label, {
               bold: true,
               align: AlignmentType.CENTER,
-              size: 54,
-              spacing: { after: 20, line: 220 },
+              size: 44,
+              spacing: { after: 5, line: 185 },
             }),
             para(part.subtitle, {
               bold: true,
               align: AlignmentType.CENTER,
-              size: 16,
-              spacing: { after: 0, line: 180 },
+              size: 14,
+              spacing: { after: 0, line: 160 },
             }),
           ],
         }),
@@ -739,13 +715,13 @@ function sideMarginCell(warningText: string, side: "left" | "right"): TableCell 
     [
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0, line: 240, lineRule: "auto" },
+        spacing: { before: 0, after: 0, line: 210, lineRule: "auto" },
         children: [run(warningText, { size: MARGIN_NOTE_SIZE })],
       }),
     ],
     {
       width: SIDE_NOTE_WIDTH,
-      margins: { top: 20, bottom: 20, left: 10, right: 10 },
+      margins: { top: 10, bottom: 10, left: 10, right: 10 },
       verticalAlign: VerticalAlign.CENTER,
       textDirection: direction,
     },
@@ -772,44 +748,61 @@ function qabPartChildren(
       cell(
         [
           new Paragraph({
-            spacing: { after: 80, line: 276, lineRule: "auto" },
+            spacing: { after: 20, line: 250, lineRule: "auto" },
             children: [
               run(instruction),
               run(`  (${marksText} ${marks === 1 ? "mark" : "marks"})`, { italics: true }),
             ],
           }),
-          ...numbered.map(({ block, number }) => questionTable(block, number, numberOffset, teacher)),
         ],
         {
           width: BOX_WIDTH,
           borders: {
             top: LINE,
-            bottom: LINE,
+            bottom: NIL,
             left: LINE,
             right: LINE,
           },
-          margins: { top: 140, bottom: 140, left: 140, right: 100 },
+          margins: { top: 80, bottom: 20, left: 130, right: 90 },
           verticalAlign: VerticalAlign.TOP,
         },
       ),
       sideMarginCell(warningText, "right"),
     ]),
+    ...numbered.map(({ block, number }, idx) => {
+      const isLastItem = idx === numbered.length - 1;
+      return row([
+        sideMarginCell(warningText, "left"),
+        cell([questionTable(block, number, numberOffset, teacher)], {
+          width: BOX_WIDTH,
+          borders: {
+            top: NIL,
+            bottom: isLastItem ? LINE : NIL,
+            left: LINE,
+            right: LINE,
+          },
+          margins: { top: 15, bottom: isLastItem ? 80 : 30, left: 130, right: 90 },
+          verticalAlign: VerticalAlign.TOP,
+        }),
+        sideMarginCell(warningText, "right"),
+      ]);
+    }),
   ];
 
   const framedGrid = nativeTable(rows, [SIDE_NOTE_WIDTH, BOX_WIDTH, SIDE_NOTE_WIDTH], NO_TABLE_BORDERS);
 
   const children: CellContent[] = [
     qabTitleBanner(part, settings),
-    para("", { spacing: { before: 0, after: 60, line: 160 } }),
+    para("", { spacing: { before: 0, after: 20, line: 120 } }),
     framedGrid,
     para(warningText, {
-      spacing: { before: 80, after: 120, line: 240 },
+      spacing: { before: 60, after: 100, line: 230 },
     }),
     para(part.endLabel || `END OF PART ${part.label}`, {
       bold: true,
       align: AlignmentType.CENTER,
-      size: 26,
-      spacing: { before: 140, after: 80 },
+      size: 25,
+      spacing: { before: 120, after: 60 },
     }),
   ];
 
@@ -818,8 +811,8 @@ function qabPartChildren(
       para("END OF PAPER", {
         bold: true,
         align: AlignmentType.CENTER,
-        size: 26,
-        spacing: { before: 60, after: 100 },
+        size: 25,
+        spacing: { before: 50, after: 80 },
       }),
     );
   }
@@ -888,10 +881,12 @@ function emptyHeader(): Header {
 
 function pageFooter(part: PaperPart, settings: PaperSettings): Footer {
   const prefix = (part.footerPrefix ?? settings.footerPrefix).replace(/-+$/, "");
+  const warningText = settings.marginWarning || "Answers written in the margins will not be marked.";
   const colWidth = Math.floor(CONTENT_WIDTH / 3);
   const widths = [colWidth, colWidth, CONTENT_WIDTH - colWidth * 2];
   return new Footer({
     children: [
+      para(warningText, { size: 16, spacing: { before: 0, after: 40, line: 200 } }),
       nativeTable(
         [
           row([
