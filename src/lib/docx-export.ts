@@ -839,6 +839,7 @@ export interface DocxExportOptions {
   settings: PaperSettings;
   reading: boolean;
   teacher: boolean;
+  onExported?: (filename: string) => void;
 }
 
 export function docxFilename({
@@ -903,13 +904,15 @@ export function createPaperDocument(options: DocxExportOptions): Document {
 }
 
 export async function exportDocx(options: DocxExportOptions): Promise<void> {
+  const filename = docxFilename(options);
   const blob = await Packer.toBlob(createPaperDocument(options));
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = docxFilename(options);
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  options.onExported?.(filename);
 }
