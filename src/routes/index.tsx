@@ -606,6 +606,9 @@ function Index() {
               </Button>
             </div>
           </div>
+          <p className="px-4 py-1.5 text-xs text-muted-foreground border-b border-border/60 no-print">
+            Drafts auto-save in this browser. Use Save Draft (.json) to back up or switch devices.
+          </p>
           <div className="preview-scroll" ref={previewScrollRef}>
             <div className="page-caption">
               <span>
